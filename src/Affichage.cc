@@ -3,6 +3,61 @@
 namespace sokoban {
 
     /**
+     * Initialise les positions des murs, objectif et chemin de 
+     * l'affichage à partir d'un plateau
+     * 
+     * @param plateau Plateau courant
+     */
+    Affichage::Affichage(Level plateau)
+    : posObjectif(), posChemin(), posMur()
+    
+    {
+        int la = plateau.getWidth();
+        int lo = plateau.getHeight();
+        for(int i = 0; i < lo; i++){
+            for(int j = 0; j < la; j++){
+                Position posCurr;
+                posCurr.x = i;
+                posCurr.y = j;
+
+                if(plateau.isGoal(posCurr)){
+                    ajouterObjectif(posCurr);
+                }
+                else if (plateau.isWall(posCurr)){
+                    ajouterMur(posCurr);
+                } 
+                else {
+                    ajouterChemin(posCurr);
+                }
+            }
+        }
+    }
+
+
+    bool Affichage::ajouterMur(Position p){
+        if(!posMur.insert(p).second){
+            return false;
+        }
+        return true;
+    }
+
+
+    bool Affichage::ajouterObjectif(Position p){
+        if(!posObjectif.insert(p).second){
+            return false;
+        }
+        return true;
+    }
+
+
+    bool Affichage::ajouterChemin(Position p){
+        if(!posChemin.insert(p).second){
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Affiche le plateau courant dans la console
      * 
      */
@@ -77,6 +132,9 @@ namespace sokoban {
      * 
      */
     void Affichage::afficherFin(bool estGagne, Joueur j) const{
+        if(estGagne){
+
+        }
         
     }
 }
