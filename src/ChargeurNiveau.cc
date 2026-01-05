@@ -14,6 +14,9 @@ void sokoban::ChargeurNiveau::charger(const std::string& chemin, Level& niveau, 
     std::string ligne;
     int largeurMax = 0;
     while (std::getline(fichier, ligne)) {
+        if (!ligne.empty() && ligne.back() == '\r') {
+            ligne.pop_back();
+        }
         lignes.push_back(ligne);
         largeurMax = std::max(largeurMax, (int)ligne.size());
     }
