@@ -1,9 +1,9 @@
-#include "../include/chargeurNiveau.h"
+#include "../include/ChargeurNiveau.h"
 #include <fstream>
 #include <vector>
 #include <algorithm>
 
-void sokoban::chargeurNiveau::charger(const std::string& chemin, Level& niveau, Etat& etat) {
+void sokoban::ChargeurNiveau::charger(const std::string& chemin, Level& niveau, Etat& etat) {
     std::ifstream fichier(chemin);
     if (!fichier.is_open()) {
         throw std::runtime_error("Impossible d'ouvrir : " + chemin);

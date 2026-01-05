@@ -33,12 +33,12 @@ namespace sokoban {
         /**
          * @return Référence vers l'état courant du jeu
          */
-        Etat& getEtat() const;
+        const Etat& getEtat() const;
 
         /**
          * @return Référence vers le niveau statique
          */
-        Level& getLevel() const;
+        const Level& getLevel() const;
 
         /**
          * Réinitialise le jeu à l'état initial.
@@ -88,6 +88,6 @@ namespace sokoban {
 
 
 
-} // namesepace sokoban
+} // namespace sokoban
 
 #endif // SOKOBAN_GAME_H

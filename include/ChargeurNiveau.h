@@ -13,7 +13,7 @@ namespace sokoban {
  * Cette classe permet de lire un fichier texte et retourne
  * ses lignes telles quelles
  */ 
-class chargeurNiveau {
+class ChargeurNiveau {
 public:
     /**
      * Analyse le fichier et remplit directement les structures de jeu.
