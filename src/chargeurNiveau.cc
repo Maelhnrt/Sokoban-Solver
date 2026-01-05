@@ -1,20 +1,56 @@
 #include "../include/chargeurNiveau.h"
-#include <fstream> 
+#include <fstream>
+#include <vector>
+#include <algorithm>
 
-std::vector<std::string> sokoban::chargeurNiveau::charger(const std::string& chemin) {
-    std::vector<std::string> grille;
+void sokoban::chargeurNiveau::charger(const std::string& chemin, Level& niveau, Etat& etat) {
     std::ifstream fichier(chemin);
-
     if (!fichier.is_open()) {
-        throw std::runtime_error("Impossible d'ouvrir le fichier : " + chemin);
-        return grille;
+        throw std::runtime_error("Impossible d'ouvrir : " + chemin);
     }
 
+    //Savoir la taille max
+    std::vector<std::string> lignes;
     std::string ligne;
+    int largeurMax = 0;
     while (std::getline(fichier, ligne)) {
-        grille.push_back(ligne);
+        lignes.push_back(ligne);
+        largeurMax = std::max(largeurMax, (int)ligne.size());
     }
+    
+    //Pour avoir les bonnes dimensions
+    niveau = Level(largeurMax, lignes.size());
 
-    fichier.close();
-    return grille;
+    // Analyse des caractères du fichier texte pour remplir les données
+    for (int y = 0; y < (int)lignes.size(); ++y) {
+        for (int x = 0; x < (int)lignes[y].size(); ++x) {
+            Position p{x, y}; 
+            char c = lignes[y][x];
+
+            switch (c) {
+                case '#': 
+                    niveau.setWall(p, true);
+                    break;
+                case '.': 
+                    niveau.setGoal(p, true);
+                    break;
+                case '$': 
+                    etat.positionCaisse.push_back(p);
+                    break;
+                case '@': 
+                    etat.positionJoueur = p;
+                    break;
+                case '*': 
+                    niveau.setGoal(p, true);
+                    etat.positionCaisse.push_back(p);
+                    break;
+                case '+': 
+                    niveau.setGoal(p, true);
+                    etat.positionJoueur = p;
+                    break;
+                default: 
+                    break; 
+            }
+        }
+    }
 }

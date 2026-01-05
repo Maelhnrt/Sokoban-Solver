@@ -1,8 +1,9 @@
 #ifndef SOKOBAN_CHARGEURNIVEAU_H
 #define SOKOBAN_CHARGEURNIVEAU_H
 
-#include <vector>
 #include <string>
+#include "Level.h"
+#include "Etat.h"
 
 namespace sokoban {
 
@@ -15,14 +16,12 @@ namespace sokoban {
 class chargeurNiveau {
 public:
     /**
-     * Charge un fichier texte et retourne son contenu ligne par ligne
-     *
-     * @param chemin Chemin du fichier à lire
-     * @return les lignes du fichier dans l'ordre
-     *
-     * @throws std::runtime_error si le fichier ne peut pas être ouvert
+     * Analyse le fichier et remplit directement les structures de jeu.
+     * @param chemin Chemin du fichier .txt
+     * @param niveau L'objet Level à remplir (murs, objectifs)
+     * @param etat L'objet Etat à remplir (joueur, caisses)
      */
-    static std::vector<std::string> charger(const std::string& chemin);
+    static void charger(const std::string& chemin, Level& niveau, Etat& etat);
 };
 
 } // namespace sokoban
