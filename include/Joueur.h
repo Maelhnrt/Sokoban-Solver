@@ -2,6 +2,7 @@
 #define SOKOBAN_JOUEUR_H
 
 #include "Position.h"
+#include <string>
 
 namespace sokoban {
     class Joueur {
@@ -13,9 +14,19 @@ namespace sokoban {
              */
             Joueur(Position p);
 
+            /**
+             * @return Position actuelle du joueur
+             */
+            Position getPosition() const;
+            /**
+             * Met à jour la position du joueur
+             * 
+             */
+            void setPosition();
             
         private:
             Position coordJoueur;
+            std::string pseudo;
     };
 }
 

@@ -16,8 +16,13 @@ namespace sokoban {
             /**
              * @return Position actuelle de la caisse
              */
-            Position position() const;
-
+            Position getPosition() const;
+            
+            /**
+             * Met à jour la position de la caisse
+             * 
+             */
+            void setPosition();
         private:
             Position coordCaisse;
     };
