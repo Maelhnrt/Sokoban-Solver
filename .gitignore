@@ -33,6 +33,6 @@ x64/
 .DS_Store
 Thumbs.db
 
-# --- Fichiers de données (Si nécessaire) ---
-# On ne veut PAS ignorer les .txt car ce sont vos niveaux !
-# Assurez-vous qu'il n'y a PAS de ligne *.txt ici.
+#Tests
+execute_tests
+test_level.txt
