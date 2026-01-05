@@ -30,8 +30,8 @@ int main() {
         std::cout << "- caisse en (" << c.x << ", " << c.y << ")\n";
     }
 
-    sokoban::Affichage aff(level);
-
+    sokoban::Affichage aff;
+    aff.InitialiserAffichage(level);
     aff.afficherPlateau(etat, level);
 
     return 0;
