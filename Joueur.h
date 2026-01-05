@@ -10,19 +10,19 @@ namespace sokoban {
              * Creer un joueur à la position d'origine (x, y)
              * 
              */
-            Joueur(int x, int y);
-
+            Joueur(Position p);
             /**
-             * Met à jour les coordonnées du joueur en fonction de direction
-             * 
-             * Si le déplacement est autorisé retourne vrai et met à jour les coordonnées
-             * sinon retourne faux
+             * @return retourne la position du joueur
              * 
              */
-            bool deplacerJoueur(char direction);
+            Position getPosition() const;
+            /**
+             * Met à jour la position du joueur
+             * 
+             */
+            void setPostion(Position p);
         private:
             Position coordJoueur;
-            char symbole;
     };
 }
 

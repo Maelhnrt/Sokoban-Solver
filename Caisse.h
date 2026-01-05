@@ -7,22 +7,23 @@ namespace sokoban {
     class Caisse {
         public:
             /**
-             * Creer une caisse à la position d'origine (x, y)
+             * Creer une caisse à la position d'origine
+             * 
+             * @param p position d'origine de la caisse
              * 
              */
-            Caisse(int x, int y);
-
+            Caisse(Position p);
             /**
-             * Met à jour les coordonnées de la caisse en fonction de direction 
-             * 
-             * Si le déplacement est autorisé retourne vrai et met à jour les coordonnées
-             * sinon retourne faux
-             * 
+             * Met à jour la position de la caisse
              */
-            bool deplacerCaisse(char direction);
+            void setPosition(Position p);
+            /**
+             * @return retourne la position de la caisse
+             */
+            Position getPositon() const;
+            
         private:
             Position coordCaisse;
-            char symbole;
     };
 }
 
