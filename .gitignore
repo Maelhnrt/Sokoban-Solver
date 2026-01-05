@@ -1,0 +1,38 @@
+#  Exécutables et Binaires 
+*.exe
+*.out
+*.app
+sokoban
+game
+
+# Fichiers de compilation  
+*.o
+*.obj
+*.gch
+*.d
+
+#  Dossiers de Build 
+build/
+bin/
+obj/
+Debug/
+Release/
+x64/
+
+# --- Fichiers d'IDE (Visual Studio, VS Code, CLion) ---
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj
+*.filters
+
+# --- Fichiers Système ---
+.DS_Store
+Thumbs.db
+
+# --- Fichiers de données (Si nécessaire) ---
+# On ne veut PAS ignorer les .txt car ce sont vos niveaux !
+# Assurez-vous qu'il n'y a PAS de ligne *.txt ici.
