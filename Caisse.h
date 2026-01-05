@@ -1,15 +1,15 @@
 #ifndef CAISSE_H
 #define CAISSE_H
 
-#include <cstddef>
-#include <iosfwd>
-#include <algorithm>
-#include <cassert>
-#include 'Position.h'
+#include "Position.h"
 
 namespace sokoban {
     class Caisse {
         public:
+            /**
+             * Creer une caisse à la position d'origine (x, y)
+             * 
+             */
             Caisse(int x, int y);
 
             /**

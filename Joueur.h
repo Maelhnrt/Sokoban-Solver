@@ -1,15 +1,15 @@
 #ifndef JOUEUR_H
 #define JOUEUR_H
 
-#include <cstddef>
-#include <iosfwd>
-#include <algorithm>
-#include <cassert>
-#include 'Position.h'
+#include "Position.h"
 
 namespace sokoban {
     class Joueur {
         public:
+            /**
+             * Creer un joueur à la position d'origine (x, y)
+             * 
+             */
             Joueur(int x, int y);
 
             /**

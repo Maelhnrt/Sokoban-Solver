@@ -1,11 +1,8 @@
 #ifndef ETAT_H
 #define ETAT_H
 
-#include <cstddef>
-#include <iosfwd>
-#include <algorithm>
-#include <cassert>
-#include 'Position.h'
+#include <vector>
+#include "Position.h"
 
 namespace sokoban {
     class Etat {
