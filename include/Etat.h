@@ -1,13 +1,14 @@
 #ifndef SOKOBAN_ETAT_H
 #define SOKOBAN_ETAT_H
 
-#include <vector>
+#include <set>
 #include "Position.h"
 
 namespace sokoban {
-    struct Etat {
-        Position positionJoueur;
-        std::vector<Position> positionCaisse;
+    class Etat {
+        public:
+            Position positionJoueur;
+            std::set<Position> positionCaisse;
 
 
     };

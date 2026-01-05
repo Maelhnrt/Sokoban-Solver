@@ -1,24 +1,68 @@
 #ifndef SOKOBAN_AFFICHAGE_H
 #define SOKOBAN_AFFICHAGE_H
 
-#include <Level.h>
-#include <Etat.h>
-#include <Joueur.h>
+#include "Level.h"
+#include "Etat.h"
+#include "Joueur.h"
+#include "Position.h"
+#include <set>
+#include <iostream>
 
 namespace sokoban {
     class Affichage {
         public:
+            Affichage();
+
+
             /**
              * Affiche l'état courant du plateau
              * 
              */
             void afficherPlateau(Etat courant, Level plateau) const;
+
+
             /**
              * Affiche l'écran de fin du jeu (nom du joueur, nombre de coup effectué, nombre de retour en arrière) 
              * 
              * @param estGagne vrai si le joueur a mis toutes les caisses à leur place faux si le joueur est coincé
              */
             void afficherFin(bool estGagne, Joueur j) const;
+
+
+            /**
+             * Ajoute la position d'un mur à l'affichage
+             * 
+             */
+            void ajouterMur(Position p);
+
+
+            /**
+             * Ajoute la position d'un Chemin à l'affichage
+             */
+            void ajouterChemin(Position p);
+
+
+            /**
+             * Ajoute la position d'un objectif à l'affichage
+             */
+            void ajouterObjectif(Position p);
+
+
+        private:
+
+
+            std::set<Position> posMur;
+            std::set<Position> posChemin;
+            std::set<Position> posObjectif;
+
+
+            const char SYM_JOUEUR = '@';
+            const char SYM_OBJECTIF = '.';
+            const char SYM_CHEMIN = ' ';
+            const char SYM_MUR = '#';
+            const char SYM_CAISSE = '$';
+            const char SYM_J_SUR_OBJ = '+';
+            const char SYM_C_SUR_OBJ = '*';
     };
 }
 
