@@ -11,11 +11,13 @@
 namespace sokoban {
     class Affichage {
         public:
+
+            Affichage();
             /**
              * Initilise un Affichage avec un plateau l
              * 
              */
-            Affichage(Level plateau);
+            void InitialiserAffichage(Level plateau);
 
 
             /**

@@ -2,15 +2,16 @@
 
 namespace sokoban {
 
+    Affichage::Affichage()
+    :posMur(),posChemin(), posObjectif() {}
+
     /**
      * Initialise les positions des murs, objectif et chemin de 
      * l'affichage à partir d'un plateau
      * 
      * @param plateau Plateau courant
      */
-    Affichage::Affichage(Level plateau)
-    : posObjectif(), posChemin(), posMur()
-    
+    void Affichage::InitialiserAffichage(Level plateau)
     {
         int la = plateau.getWidth();
         int lo = plateau.getHeight();
@@ -132,6 +133,8 @@ namespace sokoban {
      * 
      */
     void Affichage::afficherFin(bool estGagne, Joueur j) const{
+        j = j;
+        estGagne = estGagne;
         if(estGagne){
 
         }
