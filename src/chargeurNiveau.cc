@@ -1,13 +1,12 @@
-#include "chargeurNiveau.h"
-#include <iostream>
+#include "../include/chargeurNiveau.h"
 #include <fstream> 
 
-std::vector<std::string> chargeurNiveau::charger(const std::string& chemin) {
+std::vector<std::string> sokoban::chargeurNiveau::charger(const std::string& chemin) {
     std::vector<std::string> grille;
     std::ifstream fichier(chemin);
 
     if (!fichier.is_open()) {
-        std::cerr << "Erreur : Impossible d'ouvrir le fichier " << chemin << std::endl;
+        throw std::runtime_error("Impossible d'ouvrir le fichier : " + chemin);
         return grille;
     }
 
