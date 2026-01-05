@@ -1,4 +1,5 @@
 #include "include/ChargeurNiveau.h"
+#include "include/Affichage.h"
 #include "include/Level.h"
 #include "include/Etat.h"
 #include <iostream>
@@ -28,6 +29,10 @@ int main() {
     for (const auto& c : etat.positionCaisse) {
         std::cout << "- caisse en (" << c.x << ", " << c.y << ")\n";
     }
+
+    sokoban::Affichage aff(level);
+
+    aff.afficherPlateau(etat, level);
 
     return 0;
 }

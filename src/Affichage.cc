@@ -77,8 +77,8 @@ namespace sokoban {
             for(int j = 0; j < la; j++){
 
                 Position posCurr;
-                posCurr.x = i;
-                posCurr.y = j;
+                posCurr.x = j;
+                posCurr.y = i;
                 bool estObj = posObjectif.count(posCurr) != 0;
                 
                 /**
