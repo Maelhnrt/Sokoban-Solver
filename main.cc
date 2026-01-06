@@ -8,7 +8,6 @@
 #include <iostream>
 
 int main() {
-    sokoban::Joueur joueur("Le Renard");
     sokoban::Level level;
     sokoban::Etat etat;
 
@@ -34,6 +33,8 @@ int main() {
         std::cout << "- caisse en (" << c.x << ", " << c.y << ")\n";
     }
 
+    sokoban::Joueur joueur(etat.positionJoueur);
+    joueur.setPseudo("Le Renard");
     sokoban::Game game(level, etat);
     sokoban::Affichage aff;
     aff.InitialiserAffichage(level);
