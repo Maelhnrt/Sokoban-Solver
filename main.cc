@@ -100,9 +100,9 @@ int main() {
      */
 
     if (game.estGagne()) {
-        aff.afficherFin(true, joueur);
+        aff.afficherFin(true, joueur, game.getNbCoups(), game.getNbAnnulations());    
     } else {
-        aff.afficherFin(false, joueur);
+        aff.afficherFin(false, joueur, game.getNbCoups(), game.getNbAnnulations());
     }
 
     return 0;

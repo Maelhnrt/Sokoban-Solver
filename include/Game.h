@@ -67,6 +67,9 @@ namespace sokoban {
          */
         bool estGagne() const;
 
+        int getNbCoups() const { return nbCoups_; }
+        int getNbAnnulations() const { return nbAnnulations_; }
+
 
     private:
         Level level_;
@@ -74,6 +77,8 @@ namespace sokoban {
         Etat etatCourant_;
         std::vector<Etat> historique_;
 
+        int nbCoups_ = 0;
+        int nbAnnulations_ = 0; 
         /**
          * Convertit une direction en déplacement (dx, dy)
          *

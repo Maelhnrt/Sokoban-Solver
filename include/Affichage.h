@@ -33,8 +33,7 @@ namespace sokoban {
              * 
              * @param estGagne vrai si le joueur a mis toutes les caisses à leur place faux si le joueur est coincé
              */
-            void afficherFin(bool estGagne, Joueur j) const;
-
+            void afficherFin(bool estGagne, Joueur j, int nbCoup, int nbAnnuler) const;
 
         private:
 

@@ -18,6 +18,8 @@ namespace sokoban {
     void Game::reset() {
         etatCourant_ = etatInitial_;
         historique_.clear();
+        nbCoups_ = 0;        
+        nbAnnulations_ = 0;
     }
 
     Position Game::delta(Direction dir) const {
@@ -55,6 +57,7 @@ namespace sokoban {
         if (!caissePresente(next)) {
             historique_.push_back(etatCourant_);
             etatCourant_.positionJoueur = next;
+            nbCoups_++;
             return true;
         }
 
@@ -72,6 +75,7 @@ namespace sokoban {
         etatCourant_.positionCaisse.insert(next2);
         etatCourant_.positionJoueur = next;
 
+        nbCoups_++;
         return true;
     }
 
@@ -80,6 +84,7 @@ namespace sokoban {
 
         etatCourant_ = historique_.back();
         historique_.pop_back();
+        nbAnnulations_++;
         return true;
     }
 
