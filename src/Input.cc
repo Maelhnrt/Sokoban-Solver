@@ -1,5 +1,5 @@
 #include "../include/Input.h"
-#include <ncurses.h>
+#include <iostream>
 
 
 namespace sokoban {
@@ -15,43 +15,45 @@ namespace sokoban {
          * Activation des flèches 
          * Désactivation de la touche entrée pour getch
          */
-        static bool init = false;
+
+        /**static bool init = false;
         if (!init) {
             initscr();
             keypad(stdscr, TRUE);
-            //nodelay(stdscr, TRUE);
+            nodelay(stdscr, TRUE);
             noecho();
             init = true;
         }
-
+        */
         Resultat res;
         res.action = Action::Aucun;
 
-        int touchePresse = getch();
+        char c;
+        std::cin >> c;
 
-        switch (touchePresse){
-            case KEY_UP:
+        switch (c){
+            //case KEY_UP:
             case 'z':
                 res.action = Action::Deplacement;
                 res.direction = Direction::Haut;
                 break;
 
 
-            case KEY_LEFT:
+            //case KEY_LEFT:
             case 'q':
                 res.action = Action::Deplacement;
                 res.direction = Direction::Gauche;
                 break;
 
 
-            case KEY_RIGHT:
+            //case KEY_RIGHT:
             case 'd':
                 res.action = Action::Deplacement;
                 res.direction = Direction::Droite;
                 break;
 
 
-            case KEY_DOWN:
+            //case KEY_DOWN:
             case 's':
                 res.action = Action::Deplacement;
                 res.direction = Direction::Bas;
@@ -60,22 +62,21 @@ namespace sokoban {
             /**
              * 27 = numero ASCII de Echap pour quitter le jeu
              */
-            case 27:
+            case 'x':
                 res.action = Action::Quitter;
                 break;
 
 
-            case KEY_BACKSPACE:
+            case 'u':
                 res.action = Action::Annuler;
                 break;
 
 
-            case ERR:
+            //case ERR:
             default:
                 res.action = Action::Aucun;
                 break;
         }
-        endwin();
         return res;
     }
 }

@@ -4,9 +4,11 @@
 #include "include/Etat.h"
 #include "include/Game.h"
 #include "include/Input.h"
+#include "include/Joueur.h"
 #include <iostream>
 
 int main() {
+    sokoban::Joueur joueur("Le Renard");
     sokoban::Level level;
     sokoban::Etat etat;
 
@@ -36,12 +38,9 @@ int main() {
     sokoban::Affichage aff;
     aff.InitialiserAffichage(level);
 
+    std::cout << "zqsd bouger | u annuler | x quitter\n";
     std::cout << "\nAppuyer sur une touche pour commencer...\n";
     std::cin.get();
-
-    
-
-    std::cout << "\n";
     
     bool quitter = false;
     while (!game.estGagne() && !quitter) {
@@ -67,6 +66,14 @@ int main() {
         }
 
 
+    }
+
+    aff.afficherPlateau(game.getEtat(), game.getLevel());
+
+    if (game.estGagne()) {
+        aff.afficherFin(true, joueur);
+    } else {
+        aff.afficherFin(false, joueur);
     }
 
     return 0;

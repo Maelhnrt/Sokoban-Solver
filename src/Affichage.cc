@@ -20,8 +20,8 @@ namespace sokoban {
         for(int i = 0; i < lo; i++){
             for(int j = 0; j < la; j++){
                 Position posCurr;
-                posCurr.x = i;
-                posCurr.y = j;
+                posCurr.x = j;
+                posCurr.y = i;
 
                 if(plateau.isGoal(posCurr)){
                     ajouterObjectif(posCurr);
@@ -65,7 +65,7 @@ namespace sokoban {
      * 
      */
     void Affichage::afficherPlateau(Etat courant, Level plateau) const{
-
+        os << "\033[2J\033[H";
         //position du joueur et des caisses
         Position posJo = courant.positionJoueur;
         std::set<Position> posCaisse = courant.positionCaisse;
@@ -142,7 +142,7 @@ namespace sokoban {
             << "NIVEAU RÉUSSIS EN : " << nbCoup << "coup(s) et " << nbAnnuler << "Retour(s) en arrière(s).";
         } else {
             os << "NIVEAU ECHOUÉ VOUS ÊTES BLOQUÉ\n."
-            << "Pressez echap pour quitter ou backspace pour annuler votre dernier coup.\n";
+            << "Pressez x pour quitter\n";
         }
     }
 }
