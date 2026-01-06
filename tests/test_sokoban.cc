@@ -5,6 +5,11 @@
 #include "ChargeurNiveau.h"
 #include "Joueur.h"
 #include "Caisse.h"
+#include <ncurses.h>        
+#include "Input.h"        
+#include "Direction.h"      
+#include "Game.h"
+#include "Affichage.h"
 
 #include <fstream>
 
@@ -151,6 +156,133 @@ TEST(LevelTest, GestionDesObjectifs) {
     l.setGoal(p, false);
     EXPECT_FALSE(l.isGoal(p));
 }
+
+TEST(AffichageTest, InitialisationPositions) {
+    Level lvl(3, 3);
+    lvl.setWall({0, 0}, true);
+    lvl.setGoal({2, 2}, true);
+
+    Affichage aff;
+    aff.InitialiserAffichage(lvl);
+
+    SUCCEED(); 
+}
+
+TEST(AffichageTest, InitialisationNiveauxVaries) {
+    Affichage aff;
+
+    Level petitLvl(1, 1);
+    aff.InitialiserAffichage(petitLvl);
+
+    Level grandLvl(50, 50);
+    grandLvl.setWall({10, 10}, true);
+    grandLvl.setGoal({40, 40}, true);
+    aff.InitialiserAffichage(grandLvl);
+
+    SUCCEED();
+}
+TEST(GameTest, DeplacementEtCollisionMur) {
+    Level lvl(5, 5);
+    lvl.setWall({2, 1}, true); 
+    
+    Etat initial;
+    initial.positionJoueur = {1, 1}; 
+    
+    Game game(lvl, initial);
+
+    EXPECT_FALSE(game.deplacerJoueur(Direction::Droite)); 
+    EXPECT_EQ(game.getEtat().positionJoueur.x, 1); 
+}
+
+TEST(GameTest, LogiquePousserCaisse) {
+    Level lvl(5, 5);
+    Etat initial;
+    initial.positionJoueur = {1, 1};
+    initial.positionCaisse.insert({2, 1});
+    
+    Game game(lvl, initial);
+
+    EXPECT_TRUE(game.deplacerJoueur(Direction::Droite)); 
+    EXPECT_EQ(game.getEtat().positionJoueur.x, 2); 
+    EXPECT_EQ(game.getEtat().positionCaisse.count({3, 1}), 1u);
+}
+
+TEST(GameTest, VerificationCompteurs) {
+    Level lvl(5, 5);
+    lvl.setWall({2, 1}, true); 
+    
+    Etat initial;
+    initial.positionJoueur = {1, 1};
+    
+    Game game(lvl, initial);
+
+    game.deplacerJoueur(Direction::Droite);
+    EXPECT_EQ(game.getNbCoups(), 0);
+
+    game.deplacerJoueur(Direction::Bas);
+    EXPECT_EQ(game.getNbCoups(), 1);
+
+    game.annuler();
+    EXPECT_EQ(game.getNbAnnulations(), 1);
+}
+
+TEST(GameTest, AnnulationMouvement) {
+    Level lvl(5, 5);
+    Etat initial;
+    initial.positionJoueur = {1, 1};
+    
+    Game game(lvl, initial);
+    game.deplacerJoueur(Direction::Bas); 
+    
+    EXPECT_TRUE(game.annuler()); 
+    EXPECT_EQ(game.getEtat().positionJoueur.y, 1); 
+}
+
+TEST(InputTest, TestToucheZ) {
+    initscr();             
+    ungetch('z');           
+    
+    sokoban::Input input;
+    auto res = input.lire(); 
+    
+    EXPECT_EQ(res.action, sokoban::Input::Action::Deplacement);
+    EXPECT_EQ(res.direction, sokoban::Direction::Haut);
+    endwin();               
+}
+
+TEST(InputTest, TestFlecheBas) {
+    initscr();
+    ungetch(KEY_DOWN);      
+    
+    sokoban::Input input;
+    auto res = input.lire();
+    
+    EXPECT_EQ(res.direction, sokoban::Direction::Bas);
+    endwin();
+}
+
+TEST(InputTest, TestEchapQuitter) {
+    initscr();
+    ungetch(27);          
+    
+    sokoban::Input input;
+    auto res = input.lire();
+    
+    EXPECT_EQ(res.action, sokoban::Input::Action::Quitter);
+    endwin();
+}
+
+TEST(InputTest, TestToucheInvalide) {
+    initscr();
+    ungetch('m');           
+    
+    sokoban::Input input;
+    auto res = input.lire();
+    
+    EXPECT_EQ(res.action, sokoban::Input::Action::Aucun);
+    endwin();
+}
+
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
