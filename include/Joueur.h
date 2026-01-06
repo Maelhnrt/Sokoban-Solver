@@ -22,7 +22,7 @@ namespace sokoban {
              * Met à jour la position du joueur
              * 
              */
-            void setPosition();
+            void setPosition(Position p);
             /**
              * 
              * @return Retourne le pseudo du joueur 
@@ -31,7 +31,8 @@ namespace sokoban {
             /**
              * Met à jour le pseudo du joueur
              */
-            void setPseudo();
+            void setPseudo(std::string p);
+            
         private:
             Position coordJoueur;
             std::string pseudo;
