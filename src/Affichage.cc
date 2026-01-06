@@ -66,9 +66,6 @@ namespace sokoban {
      */
     void Affichage::afficherPlateau(Etat courant, Level plateau) const{
 
-
-        std::ostream& os = std::cout;
-
         //position du joueur et des caisses
         Position posJo = courant.positionJoueur;
         std::set<Position> posCaisse = courant.positionCaisse;
@@ -132,12 +129,20 @@ namespace sokoban {
     }
     /**
      * Affiche l'écran de fin dans l'invite de commande
+     * Si estGagne est vrai affiche l'écran de victoire
+     * Sinon affiche l'écran d'echec/blocage du jeu
      * 
      */
     void Affichage::afficherFin(bool estGagne, Joueur j) const{
         std::string pseudo = j.getPseudo(); 
         int nbAnnuler = 0;
         int nbCoup = 0;
-
+        if(estGagne){
+            os << "BRAVO" << pseudo << "VOUS AVEZ GAGNÉ !" << "\n" 
+            << "NIVEAU RÉUSSIS EN : " << nbCoup << "coup(s) et " << nbAnnuler << "Retour(s) en arrière(s).";
+        } else {
+            os << "NIVEAU ECHOUÉ VOUS ÊTES BLOQUÉ\n."
+            << "Pressez echap pour quitter ou backspace pour annuler votre dernier coup.\n";
+        }
     }
 }

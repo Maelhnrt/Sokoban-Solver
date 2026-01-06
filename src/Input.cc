@@ -3,7 +3,7 @@
 
 
 namespace sokoban {
-    
+
     /**
      * Lit une touche préssé sur le clavier et retourne l'action qui en résulte
      * 
@@ -27,6 +27,7 @@ namespace sokoban {
         switch (touchePresse){
             case KEY_UP:
             case 'z':
+                endwin();
                 res.direction = Direction::Haut;
                 return res;
                 break;
@@ -34,6 +35,7 @@ namespace sokoban {
 
             case KEY_LEFT:
             case 'q':
+                endwin();
                 res.direction = Direction::Gauche;
                 return res;
                 break;
@@ -41,6 +43,7 @@ namespace sokoban {
 
             case KEY_RIGHT:
             case 'd':
+                endwin();
                 res.direction = Direction::Droite;
                 return res;
                 break;
@@ -48,6 +51,7 @@ namespace sokoban {
 
             case KEY_DOWN:
             case 's':
+                endwin();
                 res.direction = Direction::Bas;
                 return res;
                 break;
@@ -56,22 +60,26 @@ namespace sokoban {
              * 27 = numero ASCII de Echap pour quitter le jeu
              */
             case 27:
+                endwin();
                 res.action = Action::Quitter;
                 return res;
                 break;
 
 
             case KEY_BACKSPACE:
+                endwin();
                 res.action = Action::Annuler;
                 return res;
                 break;
 
 
             case ERR:
+                endwin();
                 res.action = Action::Aucun;
                 return res;
                 break;
         }
+        endwin();
         return res;
     }
 }
