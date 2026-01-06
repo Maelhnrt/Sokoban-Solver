@@ -12,7 +12,7 @@ int main() {
     sokoban::Etat etat;
 
     try {
-        sokoban::ChargeurNiveau::charger("Niveau/00.txt", level, etat);
+        sokoban::ChargeurNiveau::charger("../Niveau/00.txt", level, etat);
     } catch (const std::exception& e) {
         std::cerr << "Erreur chargement : " << e.what() << '\n';
         return 1;
@@ -70,7 +70,7 @@ int main() {
     }
 
     aff.afficherPlateau(game.getEtat(), game.getLevel());
-
+    endwin();
     if (game.estGagne()) {
         aff.afficherFin(true, joueur);
     } else {

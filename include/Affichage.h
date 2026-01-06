@@ -7,6 +7,7 @@
 #include "Position.h"
 #include <set>
 #include <iostream>
+#include <ncurses.h>
 
 namespace sokoban {
     class Affichage {

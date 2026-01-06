@@ -80,6 +80,7 @@ namespace sokoban {
                 posCurr.x = j;
                 posCurr.y = i;
                 bool estObj = posObjectif.count(posCurr) != 0;
+                char symboleAffiche = ' ';
                 
                 /**
                  * Cas ou la position courante correspond au joueur 
@@ -87,9 +88,9 @@ namespace sokoban {
                  */
                 if(posCurr == posJo){
                     if(estObj){
-                        os << SYM_J_SUR_OBJ;
+                        symboleAffiche = SYM_J_SUR_OBJ;
                     }else {
-                        os << SYM_JOUEUR;
+                        symboleAffiche = SYM_JOUEUR;
                     }
                 }
                 /**
@@ -98,9 +99,9 @@ namespace sokoban {
                  */
                 else if(posCaisse.count(posCurr) != 0){
                     if(estObj){
-                        os << SYM_C_SUR_OBJ;
+                        symboleAffiche = SYM_C_SUR_OBJ;
                     }else{
-                        os << SYM_CAISSE;
+                        symboleAffiche = SYM_CAISSE;
                     }
                 }
                 /**
@@ -108,23 +109,23 @@ namespace sokoban {
                  * 
                  */
                 else if(estObj){
-                    os << SYM_OBJECTIF;
+                    symboleAffiche = SYM_OBJECTIF;
                 }
                 /**
                  * Cas ou la position courante correspond est un mur 
                  * 
                  */
                 else if(posMur.count(posCurr) != 0){
-                    os << SYM_MUR;
+                    symboleAffiche = SYM_MUR;
                 }else{
                     /**
                      * Sinon la position courante est un chemin 
                      * 
                      */
-                    os << SYM_CHEMIN;
+                    symboleAffiche = SYM_CHEMIN;
                 }
+                mvaddch(i, j, symboleAffiche);
             }
-            os << "\n";
         }
     }
     /**
@@ -138,8 +139,8 @@ namespace sokoban {
         int nbAnnuler = 0;
         int nbCoup = 0;
         if(estGagne){
-            os << "BRAVO" << pseudo << "VOUS AVEZ GAGNÉ !" << "\n" 
-            << "NIVEAU RÉUSSIS EN : " << nbCoup << "coup(s) et " << nbAnnuler << "Retour(s) en arrière(s).";
+            os << "BRAVO " << pseudo << " VOUS AVEZ GAGNÉ !" << "\n" 
+            << "NIVEAU RÉUSSIS EN : " << nbCoup << " coup(s) et " << nbAnnuler << " Retour(s) en arrière(s).\n";
         } else {
             os << "NIVEAU ECHOUÉ VOUS ÊTES BLOQUÉ\n."
             << "Pressez x pour quitter\n";
