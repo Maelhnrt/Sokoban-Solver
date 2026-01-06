@@ -22,7 +22,7 @@ namespace sokoban {
              * Met à jour la position de la caisse
              * 
              */
-            void setPosition();
+            void setPosition(Position p);
         private:
             Position coordCaisse;
     };
