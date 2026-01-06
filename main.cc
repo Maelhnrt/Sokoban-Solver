@@ -3,6 +3,7 @@
 #include "include/Level.h"
 #include "include/Etat.h"
 #include "include/Game.h"
+#include "include/Input.h"
 #include <iostream>
 
 int main() {
@@ -10,7 +11,7 @@ int main() {
     sokoban::Etat etat;
 
     try {
-        sokoban::ChargeurNiveau::charger("Niveau/Facile.txt", level, etat);
+        sokoban::ChargeurNiveau::charger("Niveau/00.txt", level, etat);
     } catch (const std::exception& e) {
         std::cerr << "Erreur chargement : " << e.what() << '\n';
         return 1;
@@ -31,12 +32,14 @@ int main() {
         std::cout << "- caisse en (" << c.x << ", " << c.y << ")\n";
     }
 
-    std::cout << "\nAppuyer sur une touche pour commencer...\n";
-    std::cin.get();
-
     sokoban::Game game(level, etat);
     sokoban::Affichage aff;
     aff.InitialiserAffichage(level);
+
+    std::cout << "\nAppuyer sur une touche pour commencer...\n";
+    std::cin.get();
+
+    
 
     std::cout << "\n";
     
@@ -48,7 +51,7 @@ int main() {
 
         switch(input.action) {
             case sokoban::Input::Action::Deplacement:
-                game.deplacerJoueur(input.dir);
+                game.deplacerJoueur(input.direction);
                 break;
 
             case sokoban::Input::Action::Annuler:
@@ -62,9 +65,9 @@ int main() {
             default:
                 break;
         }
-    }
 
-    
+
+    }
 
     return 0;
 }
