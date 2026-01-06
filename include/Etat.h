@@ -5,13 +5,12 @@
 #include "Position.h"
 
 namespace sokoban {
-    class Etat {
-        public:
-            Position positionJoueur;
-            std::set<Position> positionCaisse;
 
-
+    struct Etat {
+        Position positionJoueur;
+        std::set<Position> positionCaisse;
     };
+    
 }
 
 

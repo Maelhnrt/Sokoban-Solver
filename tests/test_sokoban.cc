@@ -3,6 +3,8 @@
 #include "Etat.h"
 #include "Level.h"
 #include "ChargeurNiveau.h"
+#include "Joueur.h"
+#include "Caisse.h"
 
 #include <fstream>
 
@@ -76,6 +78,79 @@ TEST(ChargeurTest, SymbolesCombines) {
     EXPECT_EQ(etat.positionCaisse.count(p), 1u);
 }
 
+TEST(ClassesTest, VerificationJoueurEtCaisse) {
+    Position departJ{1, 1};
+    Joueur j(departJ);
+    EXPECT_TRUE(j.getPosition() == departJ); // Vérifie la position initiale
+
+    Position arriveeJ{2, 2};
+    j.setPosition(arriveeJ);
+    EXPECT_TRUE(j.getPosition() == arriveeJ); // Vérifie le setter
+    
+    j.setPseudo("Mael");
+    EXPECT_EQ(j.getPseudo(), "Mael"); // Vérifie le pseudo
+
+    Position departC{5, 5};
+    Caisse c(departC);
+    EXPECT_TRUE(c.getPosition() == departC);
+
+    Position arriveeC{5, 6};
+    c.setPosition(arriveeC);
+    EXPECT_TRUE(c.getPosition() == arriveeC); // Vérifie le setter
+}
+
+TEST(LevelTest, DimensionsEtInitialisation) {
+    Level l(10, 5);
+
+    EXPECT_EQ(l.getWidth(), 10);
+    EXPECT_EQ(l.getHeight(), 5);
+
+    EXPECT_FALSE(l.isWall({0, 0}));
+    EXPECT_FALSE(l.isGoal({9, 4}));
+}
+
+TEST(LevelTest, VerificationLimites) {
+    Level l(5, 5); 
+
+    EXPECT_TRUE(l.inBounds({0, 0}));
+    EXPECT_TRUE(l.inBounds({4, 4}));
+    EXPECT_TRUE(l.inBounds({2, 2}));
+
+    EXPECT_FALSE(l.inBounds({-1, 0})); 
+    EXPECT_FALSE(l.inBounds({0, -1})); 
+    EXPECT_FALSE(l.inBounds({5, 0}));  
+    EXPECT_FALSE(l.inBounds({0, 5})); 
+}
+
+TEST(LevelTest, GestionDesMurs) {
+    Level l(3, 3);
+    Position p{1, 1};
+
+    EXPECT_FALSE(l.isWall(p));
+
+    l.setWall(p, true);
+    EXPECT_TRUE(l.isWall(p));
+
+    EXPECT_FALSE(l.isWall({0, 0})); 
+
+    l.setWall(p, false);
+    EXPECT_FALSE(l.isWall(p));
+}
+
+TEST(LevelTest, GestionDesObjectifs) {
+    Level l(3, 3);
+    Position p{2, 2};
+
+    EXPECT_FALSE(l.isGoal(p));
+
+    l.setGoal(p, true);
+    EXPECT_TRUE(l.isGoal(p));
+
+    EXPECT_FALSE(l.isGoal({0, 0}));
+
+    l.setGoal(p, false);
+    EXPECT_FALSE(l.isGoal(p));
+}
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
