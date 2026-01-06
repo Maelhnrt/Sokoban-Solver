@@ -10,13 +10,12 @@ namespace sokoban {
      * 
      */
     Input::Resultat Input::lire(){
-
+        //bloque le scroll de la souris pour éviter les bug d'affichage
         /**
         * Initialisation de ncurses
         * Activation des flèches 
         * Désactivation de la touche entrée pour getch
         */
-        initscr();
         keypad(stdscr, TRUE);
         noecho();
         

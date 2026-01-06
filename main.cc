@@ -17,35 +17,59 @@ int main() {
         std::cerr << "Erreur chargement : " << e.what() << '\n';
         return 1;
     }
+    /**
+     * Debut de l'affichage initialisation de ncurses
+     */
+    initscr();
+    mousemask(ALL_MOUSE_EVENTS, NULL);
 
-    std::cout << "Niveau chargé !\n";
-    std::cout << "Dimensions : "
-              << level.getWidth() << " x " << level.getHeight() << '\n';
-
-    std::cout << "Position joueur : ("
-              << etat.positionJoueur.x << ", "
-              << etat.positionJoueur.y << ")\n";
-
-    std::cout << "Nombre de caisses : "
-              << etat.positionCaisse.size() << '\n';
-
+    /**
+     * Affichage information début de partie
+     */
+    int y_msg = 0;
+    mvprintw(y_msg, 0, "Niveau chargé !\n");
+    y_msg++;
+    mvprintw(y_msg, 0, "Dimensions : %d x %d", level.getWidth(), level.getHeight());
+    y_msg++;
+    mvprintw(y_msg, 0, "Position joueur : (%d, %d)", etat.positionJoueur.x, etat.positionJoueur.y);
+    y_msg++;
+    mvprintw(y_msg, 0, "Nombre de caisses : %ld", etat.positionCaisse.size());
+    y_msg++;
     for (const auto& c : etat.positionCaisse) {
-        std::cout << "- caisse en (" << c.x << ", " << c.y << ")\n";
+        mvprintw(y_msg, 0, "- caisse en (%d, %d)", c.x, c.y );
+        y_msg++;
     }
 
+    /**
+     * Initialisation du joueur et de la game
+     */
     sokoban::Joueur joueur(etat.positionJoueur);
     joueur.setPseudo("Le Renard");
     sokoban::Game game(level, etat);
+
+    /**
+     * Affichage du premier apperçu du niveau
+     */
     sokoban::Affichage aff;
     aff.InitialiserAffichage(level);
-
-    std::cout << "zqsd bouger | u annuler | x quitter\n";
-    std::cout << "\nAppuyer sur une touche pour commencer...\n";
-    std::cin.get();
+    aff.afficherPlateau(game.getEtat(), game.getLevel(), y_msg);
+    y_msg += level.getHeight() + 2;
+    mvprintw(y_msg, 0, "zqsd ou les flèches du clavier : bouger | backspace : annuler | echap : quitter");
+    mvprintw(y_msg + 1, 0, "Appuyer sur une touche pour commencer...");
     
+    //envoie tout l'écran
+    refresh();
+    //attends qu'on presse une touche
+    getch();
+    //on efface tout les messages et on commence la partie
+    clear();
+
+    /**
+     * Debut de la partie
+     */
     bool quitter = false;
     while (!game.estGagne() && !quitter) {
-        aff.afficherPlateau(game.getEtat(), game.getLevel());
+        aff.afficherPlateau(game.getEtat(), game.getLevel(), 0);
 
         sokoban::Input::Resultat input = sokoban::Input::lire();
 
@@ -69,8 +93,12 @@ int main() {
 
     }
 
-    aff.afficherPlateau(game.getEtat(), game.getLevel());
+    aff.afficherPlateau(game.getEtat(), game.getLevel(), 0);
     endwin();
+    /**
+     * Fin de ncurses
+     */
+
     if (game.estGagne()) {
         aff.afficherFin(true, joueur);
     } else {

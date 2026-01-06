@@ -25,7 +25,7 @@ namespace sokoban {
              * Affiche l'état courant du plateau
              * 
              */
-            void afficherPlateau(Etat courant, Level plateau) const;
+            void afficherPlateau(Etat courant, Level plateau, int hauteurAffichage) const;
 
 
             /**

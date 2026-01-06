@@ -63,9 +63,12 @@ namespace sokoban {
     /**
      * Affiche le plateau courant dans la console
      * 
+     * @param courant etat courant du plateau
+     * @param plateau Plateau du jeu courant
+     * @param hauteurAffichage Indique la hauteur y à laquelle on souhaite afficher le plateau
+     * 
      */
-    void Affichage::afficherPlateau(Etat courant, Level plateau) const{
-        os << "\033[2J\033[H";
+    void Affichage::afficherPlateau(Etat courant, Level plateau, int hauteurAffichage) const{
         //position du joueur et des caisses
         Position posJo = courant.positionJoueur;
         std::set<Position> posCaisse = courant.positionCaisse;
@@ -124,7 +127,7 @@ namespace sokoban {
                      */
                     symboleAffiche = SYM_CHEMIN;
                 }
-                mvaddch(i, j, symboleAffiche);
+                mvaddch(i + hauteurAffichage, j, symboleAffiche);
             }
         }
     }
