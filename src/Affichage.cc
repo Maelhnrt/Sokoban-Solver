@@ -1,9 +1,11 @@
 #include "../include/Affichage.h"
+#include <string>
+
 
 namespace sokoban {
 
     Affichage::Affichage()
-    :posMur(),posChemin(), posObjectif() {}
+    :os(std::cout), posMur(),posChemin(), posObjectif() {}
 
     /**
      * Initialise les positions des murs, objectif et chemin de 
@@ -133,11 +135,9 @@ namespace sokoban {
      * 
      */
     void Affichage::afficherFin(bool estGagne, Joueur j) const{
-        j = j;
-        estGagne = estGagne;
-        if(estGagne){
+        std::string pseudo = j.getPseudo(); 
+        int nbAnnuler = 0;
+        int nbCoup = 0;
 
-        }
-        
     }
 }

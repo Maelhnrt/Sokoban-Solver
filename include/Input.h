@@ -18,7 +18,7 @@ namespace sokoban {
             enum class Action {
                 Deplacement, // flèches
                 Annuler, // retour arrière (backspace)
-                Quitter, // quitter (ex : q)
+                Quitter, // quitter (ex : echap)
                 Aucun // entrée non reconnue / ignorée / attente
             };
 
@@ -33,10 +33,10 @@ namespace sokoban {
             /**
              * Lit une touche du clavier.
              *
-             * Flèches : haut/bas/gauche/droite
+             * Flèches : haut/bas/gauche/droite + z/q/s/d
              * Autres touches :
              *  - 'backspace' : annuler
-             *  - 'q' : quitter
+             *  - 'echap' : quitter
              *
              * @return Resultat contenant l'action et la direction si applicable
              */

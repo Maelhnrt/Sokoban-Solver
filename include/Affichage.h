@@ -37,6 +37,9 @@ namespace sokoban {
 
         private:
 
+            //flux de sortie
+            std::ostream& os = std::cout;
+
             std::set<Position> posMur;
             std::set<Position> posChemin;
             std::set<Position> posObjectif;
