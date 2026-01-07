@@ -12,15 +12,19 @@ namespace sokoban {
              * Change la scene courante en s
              * 
              */
-            void changerScene(SceneType s);
-
+            void changerScene(SceneType s, int niveau = 0);
             /**
              * Permet de récuperer la scène courante
              * 
              */
             SceneType getSceneCurr() const;
+
+            // récupérer le niveau sélectionné
+            int getNiveauSelect() const;
+
         private:
             SceneType sceneCurr = SceneType::Menu;
+            int niveauSelect = 0;
     };
 }
 
