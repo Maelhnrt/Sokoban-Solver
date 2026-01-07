@@ -37,7 +37,7 @@ namespace sokoban {
         const unsigned int heightPx = static_cast<unsigned int>(level.getHeight() * tileSize);
 
         sf::RenderWindow fenetreJeu(
-            sf::VideoMode(widthPx, heightPx),
+            sf::VideoMode(800, 600),
             "SOKOBAN - Test Niveau",
             sf::Style::Titlebar | sf::Style::Close
         );
@@ -68,6 +68,7 @@ namespace sokoban {
                 if (ev.type == sf::Event::KeyPressed && ev.key.code == sf::Keyboard::Escape) {
                     fenetreJeu.close();
                 }
+                menu.gererEvenement(ev);
             }
             fenetreJeu.clear();
             menu.dessiner(fenetreJeu);

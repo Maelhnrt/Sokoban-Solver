@@ -4,13 +4,13 @@
 #include <vector>
 
 namespace sokoban {
-    MenuScene::MenuScene(std::vector<std::string> opt, std::vector<SceneType> optOrdre, ChangementScene& m)
+    MenuScene::MenuScene(std::vector<std::string> opt, std::vector<SceneType> ordre, ChangementScene& m)
     : manager(m)
     {
         if(!police.loadFromFile("asset/police/Minecraft.ttf")){
             std::cerr << "ERREUR : Police introuvable !" << std::endl;
         }
-        optOrdre = optOrdre;
+        optOrdre = ordre;
         /**
          * Titre
          */
