@@ -52,8 +52,6 @@ namespace sokoban {
             return 1;
         }
 
-        gfx.InitialiserAffichage(level);
-
         sf::Event ev;
         /**
          * Boucle principale du jeu
@@ -71,7 +69,9 @@ namespace sokoban {
                     fenetreJeu.close();
                 }
             }
-            gfx.afficherPlateau(etat, level);
+            fenetreJeu.clear();
+            menu.dessiner(fenetreJeu);
+            fenetreJeu.display();
             
         }
         return 0;
