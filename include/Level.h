@@ -65,6 +65,13 @@ namespace sokoban {
             bool isGoal(Position p) const;
 
             /**
+             * Indique si une case est un sol où le joueur peut aller
+             *
+             * @param p Position à tester
+             */
+            bool isFloor(Position p) const;
+
+            /**
              * Définit ou retire un mur sur une case.
              * 
              * @param p Position à modifier
@@ -81,6 +88,14 @@ namespace sokoban {
             void setGoal(Position p, bool value);
 
             /**
+             * Définit ou retire un sol sur une case
+             *
+             * @param p Position à modifier
+             * @param value true pour mettre un sol, fase pour l'enlever
+             */
+            void setFloor(Position p, bool value);
+
+            /**
              * Convertit une position (x, y) en indice linéaire.
              *
              * @param p Position à convertir
@@ -94,6 +109,7 @@ namespace sokoban {
 
             std::vector<bool> walls_;
             std::vector<bool> goals_;
+            std::vector<bool> floor_;
 };
 
 

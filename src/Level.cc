@@ -10,7 +10,8 @@ namespace sokoban {
         : w_(width),
           h_(height),
           walls_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), false),
-          goals_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), false) {}
+          goals_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), false),
+          floor_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), false) {}
 
     int Level::getWidth() const {
         return w_;
@@ -36,12 +37,20 @@ namespace sokoban {
         return goals_[static_cast<std::size_t>(index(p))];
     }
 
+    bool Level::isFloor(Position p) const {
+        return floor_[static_cast>std::size_t>(index(p))];
+    }
+
     void Level::setWall(Position p, bool value) {
         walls_[static_cast<std::size_t>(index(p))] = value;
     }
 
     void Level::setGoal(Position p, bool value) {
         goals_[static_cast<std::size_t>(index(p))] = value;
+    }
+
+    void Level::setFloor(Position p, bool value) {
+        floor_[static_cast<std::size_t>(index(p))] = value;
     }
 
 } // namespace sokoban
