@@ -13,11 +13,8 @@ namespace sokoban {
     /**
      * Change la scene courante et dessine la nouvelle à l'écran
      */
-    void ChangementScene::changerScene(SceneType s, Scene &sc, sf::RenderWindow fenetre, int niveau){
+    void ChangementScene::changerScene(SceneType s, int niveau){
         sceneCurr = s;
-        fenetre.clear();
-        sc.dessiner(fenetre);
-        fenetre.display();
 
         niveauSelect = niveau; // Mémorise le niveau choisi
     }
