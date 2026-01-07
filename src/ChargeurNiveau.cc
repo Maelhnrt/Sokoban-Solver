@@ -39,20 +39,25 @@ void sokoban::ChargeurNiveau::charger(const std::string& chemin, Level& niveau, 
                     break;
                 case '.': 
                     niveau.setGoal(p, true);
+                    niveau.setFloor(p, true);
                     break;
                 case '$': 
                     etat.positionCaisse.insert(p);
+                    niveau.setFloor(p, true);
                     break;
                 case '@': 
                     etat.positionJoueur = p;
+                    niveau.setFloor(p, true);
                     break;
                 case '*': 
                     niveau.setGoal(p, true);
                     etat.positionCaisse.insert(p);
+                    niveau.setFloor(p, true);
                     break;
                 case '+': 
                     niveau.setGoal(p, true);
                     etat.positionJoueur = p;
+                    niveau.setFloor(p, true);
                     break;
                 default: 
                     break; 
