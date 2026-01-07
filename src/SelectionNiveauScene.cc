@@ -3,7 +3,7 @@
 
 namespace sokoban {
 
-SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m) {
+SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), progression("sauvegarde/sauvegarde.txt") {
     // Chargement de la police
     if (!police.loadFromFile("asset/police/Minecraft.ttf")) {
         std::cerr << "Erreur : Police introuvable dans asset/" << std::endl;
@@ -19,7 +19,7 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m) {
     //2 lignes de 5
     int niveauMax = progression.chargerNiveauMax(); 
 
-    for (int i = 0; i < 10; ++i) {
+    for (size_t i = 0; i < 10; ++i) {
         float x = 100 + (i % 5) * 120;
         float y = 200 + (i / 5) * 120;
 
@@ -52,13 +52,14 @@ void SelectionNiveauScene::gererEvenement(sf::Event& event) {
         if (event.mouseButton.button == sf::Mouse::Left) {
             sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
 
-            for (int i = 0; i < boutons.size(); ++i) {
+            int maxDeverrouille = progression.chargerNiveauMax();
+
+            for (size_t i = 0; i < boutons.size(); ++i) {
                 // Si on clique sur un bouton d'un lv qui est débloqué
                 if (boutons[i].getGlobalBounds().contains(mousePos)) {
-                    if (i <= progression.chargerNiveauMax()) {
+                    if (static_cast<int>(i) <= maxDeverrouille) {
                         std::cout << "Lancement du niveau " << i << std::endl;
-                        manager.changerScene(SceneType::Jeu);
-                    }
+                        manager.changerScene(SceneType::Jeu, static_cast<int>(i));                    }
                 }
             }
         }
@@ -70,7 +71,7 @@ void SelectionNiveauScene::mettreAJour() {
 
 void SelectionNiveauScene::dessiner(sf::RenderWindow& window) {
     window.draw(titre);
-    for (int i = 0; i < boutons.size(); ++i) {
+    for (size_t i = 0; i < boutons.size(); ++i) {
         window.draw(boutons[i]);
         window.draw(textesBoutons[i]);
     }
