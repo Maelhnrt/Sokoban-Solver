@@ -28,7 +28,7 @@ namespace sokoban {
          *
          * @param level le niveau de la carte
          */
-        explicit InitialiserAffichage(const Level& level);
+        void InitialiserAffichage(const Level& level);
 
         /**
          * Permet de charger les asset à partir d'un répertoire
@@ -62,7 +62,7 @@ namespace sokoban {
          * @param courant contient les caisses et le joueur
          * @param plateau contient les murs et les objectifs
          */
-        void afficherPlateau(const Etat& courant, const Level& plateau) const;
+        void afficherPlateau(const Etat& courant, const Level& plateau);
 
         /**
          * Affiche l'écran de fin
@@ -72,16 +72,16 @@ namespace sokoban {
          * @param nbCoup nombre de déplacement du joueur
          * @param nbAnnuler nombre de fois qu'on a fait le retour
          */
-        void afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler) const;
+        void afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler);
     
     private:
         // convertit une position en pixel
         sf::Vector2f toPixel(const Position& p) const;
         void drawAt(const sf::Sprite& spr, const Position& p) const;
 
-        std::set<position> posMur;
-        std::set<position> posChemin;
-        std::set<position> posObjectif;
+        std::set<Position> posMur;
+        std::set<Position> posChemin;
+        std::set<Position> posObjectif;
 
         sf::RenderWindow* m_window = nullptr;
         int m_tileSize = 32;
@@ -96,6 +96,8 @@ namespace sokoban {
 
         sf::Font m_font;
         bool m_hasFont = false;
-        sf::Text m_text;
-    }
+        mutable sf::Text m_text;
+    };
 }
+
+#endif // SOKOBAN_AFFICHAGE_GRAPHIQUE_H

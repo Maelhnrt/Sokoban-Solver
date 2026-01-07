@@ -9,7 +9,7 @@ namespace sokoban {
         return dir + "/" + file; 
     }
 
-    AffichageGraphique:AffichageGraphique()
+    AffichageGraphique::AffichageGraphique()
     : m_window(nullptr), m_tileSize(32), m_hasFont(false) {}
 
     void AffichageGraphique::setWindow(sf::RenderWindow* window) {
@@ -92,7 +92,7 @@ namespace sokoban {
         m_window->draw(s);
     }
 
-    void AffichageGraphique::afficherPlateau(const Etat& courant, const Level& plateau) const {
+    void AffichageGraphique::afficherPlateau(const Etat& courant, const Level& plateau) {
         if (!m_window) return;
 
         m_window->clear();
@@ -122,7 +122,7 @@ namespace sokoban {
         m_window->display();
     }
 
-    void AffichageGraphique::afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler) const {
+    void AffichageGraphique::afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler) {
         if (!m_window || !m_hasFont) return;
 
         std::string texte;

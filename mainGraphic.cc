@@ -3,6 +3,7 @@
 
 #include "../include/MenuScene.h"
 #include "../include/ChangementScene.h"
+#include "../include/AffichageGraphique.h"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
