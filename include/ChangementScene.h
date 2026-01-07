@@ -2,6 +2,8 @@
 #ifndef CHANGEMENT_SCENE_H
 #define CHANGEMENT_SCENE_H
 
+#include "../include/Scene.h"
+
 namespace sokoban {
     enum class SceneType {Menu, Jeu, Victoire, Regles, Score, Niveau, Quitter};
 
@@ -9,10 +11,15 @@ namespace sokoban {
         public:
             ChangementScene();
             /**
-             * Change la scene courante en s
+             * Change la scene courante et dessine la nouvelle scene dans la fenêtre
+             * 
+             * @param s type de la nouvelle scene
+             * @param sc Nouvelle scene du jeu
+             * @param fenetre fenetre courante du jeu 
              * 
              */
-            void changerScene(SceneType s, int niveau = 0);
+            void changerScene(SceneType s, Scene &sc, sf::RenderWindow fenetre, int niveau = 0);
+
             /**
              * Permet de récuperer la scène courante
              * 

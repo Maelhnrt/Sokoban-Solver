@@ -1,6 +1,7 @@
 #include "../include/ChangementScene.h"
-#include <string>
 
+#include <string>
+#include <SFML/Window.hpp>
 
 namespace sokoban {
     /**
@@ -10,12 +11,16 @@ namespace sokoban {
      */
     ChangementScene::ChangementScene() : sceneCurr(SceneType::Menu){}
     /**
-     * Change la scene courante
+     * Change la scene courante et dessine la nouvelle à l'écran
      */
-    void ChangementScene::changerScene(SceneType s, int niveau) { 
-    sceneCurr = s;
-    niveauSelect = niveau; // Mémorise le niveau choisi
-}
+    void ChangementScene::changerScene(SceneType s, Scene &sc, sf::RenderWindow fenetre, int niveau){
+        sceneCurr = s;
+        fenetre.clear();
+        sc.dessiner(fenetre);
+        fenetre.display();
+
+        niveauSelect = niveau; // Mémorise le niveau choisi
+    }
     /**
      * Récupère la scène courante
      */
