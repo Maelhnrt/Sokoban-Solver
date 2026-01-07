@@ -34,6 +34,9 @@ void sokoban::ChargeurNiveau::charger(const std::string& chemin, Level& niveau, 
                 case '#': 
                     niveau.setWall(p, true);
                     break;
+                case ' ': 
+                    niveau.setFloor(p, true); 
+                    break;
                 case '.': 
                     niveau.setGoal(p, true);
                     break;
