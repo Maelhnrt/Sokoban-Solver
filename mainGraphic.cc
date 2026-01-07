@@ -1,5 +1,6 @@
 #include <iostream>
-#include <optional>
+#include <vector>
+#include <string>
 
 #include "../include/MenuScene.h"
 #include "../include/ChangementScene.h"
@@ -17,6 +18,12 @@ namespace sokoban {
     int mainGraphic(){
         Level level;
         Etat etat;
+        ChangementScene changeurScene;
+        std::vector<SceneType> typeOption = {SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Quitter};
+        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Quitter"};
+        MenuScene menu(nomOption, typeOption, changeurScene); 
+
+        SceneType sceneCurr = SceneType::Menu;
 
         try {
             ChargeurNiveau::charger("./Niveau/00.txt", level, etat);
@@ -24,7 +31,7 @@ namespace sokoban {
             std::cerr << "Erreur chargement niveau : " << e.what() << "\n";
             return 1;
         }
-
+        
         const int tileSize = 32;
         const unsigned int widthPx = static_cast<unsigned int>(level.getWidth() * tileSize);
         const unsigned int heightPx = static_cast<unsigned int>(level.getHeight() * tileSize);

@@ -56,7 +56,7 @@ namespace sokoban {
                     if (boutons[i].getGlobalBounds().contains(mousePos)) {
                         std::string txtBoutonPress = options[i].getString();
                         std::cout << "Changement de scène vers : " << txtBoutonPress << "\n";
-                        //manager.changerScene(optOrdre[i]);
+                        manager.changerScene(optOrdre[i]);
                     }
                 }
             }
