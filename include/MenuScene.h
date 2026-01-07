@@ -3,6 +3,8 @@
 
 #include "Scene.h"
 #include <vector>
+#include <SFML/Graphics.hpp>
+
 
 namespace sokoban {
 
