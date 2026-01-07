@@ -42,6 +42,9 @@ namespace sokoban {
          *
          * @param fontPath chemin du dossier contenant la police
          */
+
+
+         
         bool chargerPolice(const std::string& fontPath);
 
         /**

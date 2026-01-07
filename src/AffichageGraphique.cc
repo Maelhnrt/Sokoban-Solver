@@ -27,7 +27,7 @@ namespace sokoban {
 
         for(int i = 0; i < plateau.getHeight(); ++i) {
             for (int j = 0; j < plateau.getWidth(); ++j) {
-                Position p{i, j};
+                Position p{j, i};
 
                 if (plateau.isWall(p))
                     posMur.insert(p);
@@ -81,8 +81,8 @@ namespace sokoban {
 
     sf::Vector2f AffichageGraphique::toPixel(const Position& p) const {
         return sf::Vector2f(
-            static_cast<float>(p.y * m_tileSize),
-            static_cast<float>(p.x * m_tileSize)
+            static_cast<float>(p.x * m_tileSize),
+            static_cast<float>(p.y * m_tileSize)
         );
     }
 
