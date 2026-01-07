@@ -1,0 +1,45 @@
+#include <iostream>
+#include <optional>
+
+#include "../include/MenuScene.h"
+#include "../include/ChangementScene.h"
+
+#include <SFML/Graphics.hpp>
+#include <SFML/System.hpp>
+#include <SFML/Window.hpp>
+#include <SFML/Network.hpp>
+
+namespace sokoban {
+    int mainGraphic(){
+        sf::RenderWindow fenetreJeu(sf::VideoMode(600, 800), "SOKOBAN", sf::Style::Titlebar | sf::Style::Close);
+        fenetreJeu.setFramerateLimit(60);
+        ChangementScene manager; 
+        std::vector<std::string> options = {"JOUER", "NIVEAUX", "REGLES", "SCORE", "QUITTER"};
+        sf::Event ev;
+
+        MenuScene menu(options, manager);
+
+        /**
+         * Boucle principale du jeu
+         */
+        while(fenetreJeu.isOpen()){
+            /**
+             * Gestion des évenement
+             */
+            while(fenetreJeu.pollEvent(ev)){
+
+                if(ev.type == sf::Event::Closed){
+                    fenetreJeu.close();
+                }
+            }
+            fenetreJeu.clear();
+            menu.dessiner(fenetreJeu);
+            fenetreJeu.display();
+            
+        }
+        return 0;
+    }
+}
+int main(){
+    return sokoban::mainGraphic();
+}

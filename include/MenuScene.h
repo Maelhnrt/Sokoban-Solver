@@ -2,6 +2,8 @@
 #define SOKOBAN_MENU_SCENE_H
 
 #include "Scene.h"
+#include "ChangementScene.h"
+
 #include <vector>
 #include <SFML/Graphics.hpp>
 
@@ -10,13 +12,20 @@ namespace sokoban {
 
 class MenuScene : public Scene {
 private:
+    ChangementScene& manager;
+
     sf::Font police;
     sf::Text titre;
-    std::vector<sf::Text> options;
-    int optionSelectionnee = 0; // 0: Jouer, 1: Instructions, 2: Quitter
 
+    //boutons pour les options
+    std::vector<sf::RectangleShape> boutons;
+    std::vector<sf::Text> options;
+    std::vector<SceneType> optOrdre;
 public:
-    MenuScene();
+    /**
+     * Construit un menu avec les differentes options en paramètre
+     */
+    MenuScene(std::vector<std::string> opt, ChangementScene& m);
 
     /**
      * Gère la navigation dans le menu 
