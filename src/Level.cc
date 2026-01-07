@@ -38,7 +38,7 @@ namespace sokoban {
     }
 
     bool Level::isFloor(Position p) const {
-        return floor_[static_cast>std::size_t>(index(p))];
+        return floor_[static_cast<std::size_t>(index(p))];
     }
 
     void Level::setWall(Position p, bool value) {
