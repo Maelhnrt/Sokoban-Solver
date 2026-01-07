@@ -18,6 +18,16 @@ namespace sokoban {
 
     void AffichageGraphique::setTileSize(int tileSize) {
         m_tileSize = tileSize;
+
+        const float s = static_cast<float>(m_tileSize) / 32.f;
+
+        m_sprWall.setScale(s,s);
+        m_sprFloor.setScale(s,s);
+        m_sprGoal.setScale(s,s);
+        m_sprBox.setScale(s,s);
+        m_sprBoxGoal.setScale(s,s);
+        m_sprPlayer.setScale(s,s);
+        m_sprPlayerGoal.setScale(s,s);
     }
 
     void AffichageGraphique::InitialiserAffichage(const Level& plateau) {
@@ -31,10 +41,13 @@ namespace sokoban {
 
                 if (plateau.isWall(p))
                     posMur.insert(p);
-                else if (plateau.isGoal(p))
+                else if (plateau.isGoal(p)) {
                     posObjectif.insert(p);
-                else
                     posChemin.insert(p);
+                } else if (plateau.isFloor(p))
+                    posChemin.insert(p);
+                else
+                    continue;
             }
         }
     }
@@ -46,6 +59,7 @@ namespace sokoban {
                 std::cerr << "[SFML] Erreur chargement : " << path << "\n";
                 return false;
             }
+            tex.setSmooth(false);
             return true;
         };
 
@@ -95,12 +109,16 @@ namespace sokoban {
     void AffichageGraphique::afficherPlateau(const Etat& courant, const Level& plateau) {
         if (!m_window) return;
 
-        m_window->clear();
+        m_window->clear(sf::Color::Black);
 
-        // sols
-        for (const auto& p : posChemin) drawAt(m_sprFloor, p);
-        for (const auto& p : posObjectif) drawAt(m_sprFloor, p);
-        for (const auto& p : posMur) drawAt(m_sprFloor, p);
+        for (int y = 0; y < plateau.getHeight(); ++y) {
+            for (int x = 0; x < plateau.getWidth(); ++x) {
+                Position p{x, y};
+                if (plateau.isFloor(p)) {
+                    drawAt(m_sprFloor, p);
+                }
+            }
+        }
 
         // objectifs
         for (const auto& p : posObjectif) drawAt(m_sprGoal, p);

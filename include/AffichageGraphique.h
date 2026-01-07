@@ -26,7 +26,8 @@ namespace sokoban {
         /**
          * Place les murs et les objectifs
          *
-         * @param level le niveau de la carte
+         * @param level murs et objectifs
+         * @param etat joueurs et caisses
          */
         void InitialiserAffichage(const Level& level);
 
@@ -44,7 +45,7 @@ namespace sokoban {
          */
 
 
-         
+
         bool chargerPolice(const std::string& fontPath);
 
         /**
