@@ -3,22 +3,24 @@
 
 #include "Scene.h"
 #include "Progression.h"
+#include "ChangementScene.h"
 #include <vector>
 
 namespace sokoban {
 
 class SelectionNiveauScene : public Scene {
 private:
+    ChangementScene& manager;
     Progression progression; // savoir quels niveaux sont débloqués
     sf::Font police;
     sf::Text titre;
     
-    // 10 boutons  pour les niveaux 00 à 09
+    // boutons pour les niveaux 
     std::vector<sf::RectangleShape> boutons;
     std::vector<sf::Text> textesBoutons;
 
 public:
-    SelectionNiveauScene();
+    SelectionNiveauScene(ChangementScene& m);
 
     /**
      * Vérifie si on a cliqué sur un bouton débloqué.

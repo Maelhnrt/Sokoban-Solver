@@ -11,4 +11,15 @@ namespace sokoban {
         titre.setCharacterSize(80);
         titre.setFillColor(sf::Color::White);
     }
+    
+    void MenuScene::gererEvenement(sf::Event& event) {
+        (void)event; 
+    }
+
+    void MenuScene::mettreAJour() {
+    }
+
+    void MenuScene::dessiner(sf::RenderWindow& window) {
+        window.draw(titre);
+    }
 }
