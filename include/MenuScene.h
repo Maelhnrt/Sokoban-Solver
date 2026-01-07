@@ -20,12 +20,14 @@ private:
     //boutons pour les options
     std::vector<sf::RectangleShape> boutons;
     std::vector<sf::Text> options;
+    
+    //indique l'ordre pour le changeur de scene
     std::vector<SceneType> optOrdre;
 public:
     /**
      * Construit un menu avec les differentes options en paramètre
      */
-    MenuScene(std::vector<std::string> opt, ChangementScene& m);
+    MenuScene(std::vector<std::string> opt, std::vector<SceneType> optOrdre, ChangementScene& m);
 
     /**
      * Gère la navigation dans le menu 
