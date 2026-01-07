@@ -18,14 +18,14 @@ namespace sokoban {
         titre.setString("SOKOBAN");
         titre.setCharacterSize(80);
         titre.setFillColor(sf::Color::White);
-        titre.setPosition(100, 50);
+        titre.setPosition(200, 50);
         /**
          * Menu
          */
         // Rectangle des boutons
         for (size_t i = 0; i < opt.size(); i++) {
-            float x = 100;
-            float y = 200 + (i  * 120);
+            float x = 200;
+            float y = 200 + (i  * 65);
 
             // Rectangle du bouton
             sf::RectangleShape rect(sf::Vector2f(400, 60));
@@ -70,10 +70,23 @@ namespace sokoban {
                 if (boutons[i].getGlobalBounds().contains(mousePos)) {
                     boutons[i].setFillColor(sf::Color::Blue);
                     options[i].setFillColor(sf::Color::White);
+                    bool surUnBouton = true;
                 } else {
                     boutons[i].setFillColor(sf::Color::White);
                     options[i].setFillColor(sf::Color::Black);
                 }
+                sf::Cursor curseur;
+                /*if (surUnBouton) {
+                    // Charge le curseur "Main" (système)
+                    if (curseur.loadFromSystem(sf::Cursor::Hand)) {
+                        window.setMouseCursor(curseur);
+                    }
+                } else {
+                    // Remet le curseur flèche classique
+                    if (curseur.loadFromSystem(sf::Cursor::Arrow)) {
+                        window.setMouseCursor(curseur);
+                    }
+                }*/
             }
         }
     }
