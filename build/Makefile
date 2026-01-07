@@ -8,8 +8,7 @@ CXX = g++
 CXXFLAGS = -std=c++17 -Wall -Wextra -Iinclude
 
 # Bibliothèques à lier
-LDFLAGS = -lncurses
-
+LDFLAGS = -lsfml-graphics -lsfml-window -lsfml-system -lncurses
 # Liste des fichiers sources
 SRCS = ../main.cc $(wildcard ../src/*.cc)
 
@@ -29,7 +28,7 @@ $(TARGET): $(OBJS)
 
 # Nettoyage des fichiers temporaires
 clean:
-	rm -f ../src/*o ../*.o *.o $(TARGET)
+	rm -f ../src/*.o ../*.o *.o $(TARGET)
 
 # Pour éviter les conflits avec des fichiers du même nom
 .PHONY: all clean
