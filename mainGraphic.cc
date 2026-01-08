@@ -32,7 +32,7 @@ namespace sokoban {
         const int tileSize = 64;
 
         sf::RenderWindow fenetreJeu(
-            sf::VideoMode(1600, 900),
+            sf::VideoMode(1280, 720),
             "SOKOBAN",
             sf::Style::Titlebar | sf::Style::Close
         );

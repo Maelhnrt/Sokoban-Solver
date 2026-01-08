@@ -5,7 +5,7 @@
 
 namespace sokoban {
     MenuScene::MenuScene(std::vector<std::string> opt, std::vector<SceneType> ordre, ChangementScene& m)
-    : manager(m)
+    : manager(m), progression("sauvegarde/progression.txt")
     {
         if(!police.loadFromFile("asset/police/Minecraft.ttf")){
             std::cerr << "ERREUR : Police introuvable !" << std::endl;
@@ -52,15 +52,25 @@ namespace sokoban {
             if (event.mouseButton.button == sf::Mouse::Left) {
                 sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
                 for (size_t i = 0; i < boutons.size(); i++) {
-                    // Si on clique sur un bouton d'une option
-                    if (boutons[i].getGlobalBounds().contains(mousePos)) {
-                        std::string txtBoutonPress = options[i].getString();
-                        std::cout << "Changement de scène vers : " << txtBoutonPress << "\n";
+                if (boutons[i].getGlobalBounds().contains(mousePos)) {
+                   if (optOrdre[i] == SceneType::Jeu) {
+                        // On récupère le niveau max depuis progression.txt
+                        int niveauACharger = progression.chargerNiveauMax();
+                        
+                        std::cout << "Bouton Jouer pressé. Chargement du niveau : " << niveauACharger << "\n";
+                        
+                        // On envoie ce niveau au manager
+                        manager.changerScene(SceneType::Jeu, niveauACharger);
+                    } else {
+                        // Pour les autres boutons comportement normal
                         manager.changerScene(optOrdre[i]);
                     }
+                    break;
                 }
             }
         }
+        }
+
         /**
          * Si un bouton du menu est survolé
          */

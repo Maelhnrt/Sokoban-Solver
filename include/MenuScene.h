@@ -3,6 +3,7 @@
 
 #include "Scene.h"
 #include "ChangementScene.h"
+#include "Progression.h"
 
 #include <vector>
 #include <SFML/Graphics.hpp>
@@ -13,6 +14,7 @@ namespace sokoban {
 class MenuScene : public Scene {
 private:
     ChangementScene& manager;
+    Progression progression;
 
     sf::Font police;
     sf::Text titre;
