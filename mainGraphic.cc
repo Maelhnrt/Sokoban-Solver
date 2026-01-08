@@ -9,6 +9,7 @@
 #include "include/Level.h"
 #include "include/Etat.h"
 #include "include/SelectionNiveauScene.h"
+#include "include/ScoreScene.h"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
@@ -24,6 +25,7 @@ namespace sokoban {
         std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Quitter"};
         MenuScene menu(nomOption, typeOption, changeurScene); 
         SelectionNiveauScene selection(changeurScene);
+        ScoreScene score(changeurScene);
 
         SceneType sceneCurr = SceneType::Menu;
 
@@ -76,6 +78,8 @@ namespace sokoban {
                     menu.gererEvenement(ev);
                 } else if (typeCourant == SceneType::Niveau) {
                     selection.gererEvenement(ev);
+                } else if (typeCourant == SceneType::Score) { 
+                    score.gererEvenement(ev);
                 }
                if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
@@ -83,12 +87,14 @@ namespace sokoban {
             }
             
             fenetreJeu.clear();
-            
+
             // On dessine la scène active
             if (typeCourant == SceneType::Menu) {
                 menu.dessiner(fenetreJeu);
             } else if (typeCourant == SceneType::Niveau) {
                 selection.dessiner(fenetreJeu);
+            } else if (typeCourant == SceneType::Score) { 
+                score.dessiner(fenetreJeu);
             }
 
             fenetreJeu.display();

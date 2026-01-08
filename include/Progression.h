@@ -2,15 +2,22 @@
 #define SOKOBAN_PROGRESSION_H
 
 #include <string>
+#include <map>
+#include <vector>
 
 namespace sokoban {
 
+struct MeilleurScore {
+    int coups;
+    float temps;
+};
 class Progression {
 private:
     std::string nomFichierSauvegarde;
+    std::string nomFichierScores;
 
 public:
-    Progression(const std::string& fichier = "sauvegarde.txt");
+    Progression(const std::string& fichier = "sauvegarde.txt",const std::string& fScores = "scores.txt");
 
     /**
      * Lit le fichier pour savoir quel est le dernier niveau débloqué
@@ -24,8 +31,11 @@ public:
      */
     void sauvegarderProgression(int niveauReussi);
 
+    void sauvegarderSiMeilleur(int niveau, int coups, float temps);
+    std::map<int, MeilleurScore> chargerTousLesScores() const;
+
     /**
-     * effacer toute la progression pour re-verrouiller tous les niveaux (sauf le 00)
+     * effacer toute la progression 
      */
     void reset();
 };

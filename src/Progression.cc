@@ -1,10 +1,11 @@
 #include "../include/Progression.h"
-#include <fstream> 
+#include <fstream>
+#include <sstream> 
 
 namespace sokoban {
 
-    Progression::Progression(const std::string& fichier) 
-        : nomFichierSauvegarde(fichier) {}
+    Progression::Progression(const std::string& fProg, const std::string& fScores) 
+        : nomFichierSauvegarde(fProg), nomFichierScores(fScores) {}
 
     /**
      * Si le fichier n'existe pas encore, seul le niveau 0 est débloqué
@@ -37,15 +38,55 @@ namespace sokoban {
         }
     }
 
+    /**
+     * sauvegarde le score si il a moins de coup Ou si il a autant de coups mais plus rapide.
+     *  Le nb de coup est prioritaire
+     */
+    void Progression::sauvegarderSiMeilleur(int niveau, int coups, float temps) {
+        auto scores = chargerTousLesScores();
+        bool recordBattu = false;
+
+        // On vérifie si un score existe déjà pour ce niveau
+        if (scores.find(niveau) == scores.end()) {
+            recordBattu = true; 
+        } else {
+            // On bat le record si on fait moins de coups, 
+            // ou autant de coups mais en moins de temps
+            if (coups < scores[niveau].coups) {
+                recordBattu = true;
+            } else if (coups == scores[niveau].coups && temps < scores[niveau].temps) {
+                recordBattu = true;
+            }
+        }
+
+        if (recordBattu) {
+            scores[niveau] = {coups, temps};
+            // On réécrit tout le fichier
+            std::ofstream fichier(nomFichierScores);
+            for (auto const& [lvl, sc] : scores) {
+                fichier << lvl << " " << sc.coups << " " << sc.temps << "\n";
+            }
+        }
+    }
+
+    std::map<int, MeilleurScore> Progression::chargerTousLesScores() const {
+        std::map<int, MeilleurScore> scores;
+        std::ifstream fichier(nomFichierScores);
+        int lvl, c;
+        float t;
+        while (fichier >> lvl >> c >> t) {
+            scores[lvl] = {c, t};
+        }
+        return scores;
+    }
+
     /** 
      * Réinitialise la progression 
     */
     void Progression::reset() {
-    std::ofstream fichier(nomFichierSauvegarde);
-    if (fichier.is_open()) {
-        fichier << 0; 
-        fichier.close();
+        std::ofstream f1(nomFichierSauvegarde);
+        f1 << 0;
+        std::ofstream f2(nomFichierScores);
     }
 }
 
-} 
