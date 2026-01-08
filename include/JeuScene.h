@@ -29,6 +29,8 @@ private:
     AffichageGraphique& gfx_;
 
     int niveau_ = 0;
+
+    bool chargerNiveau(int niveau);
 public:
     /**
      * Afficher le niveau

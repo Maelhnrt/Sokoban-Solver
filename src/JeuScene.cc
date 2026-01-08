@@ -12,18 +12,18 @@ namespace sokoban {
     }
 
     JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx)
-        : progression_("sauvegarde.txt"), manager_(m), gfx_(gfx), niveau_(niveau) {
-        try {
-            ChargeurNiveau::charger(nomNiveau(niveau_), level_, etat_);
-        } catch (const std::exception& e) {
-            std::cerr << "Erreur chargement niveau: " << e.what() << "\n";
-            manager_.changerScene(SceneType::Menu);
+        : progression_("sauvegarde/sauvegarde.txt", "sauvegarde/scores.txt"),
+          manager_(m),
+          gfx_(gfx), 
+          niveau_(niveau) 
+        {
+
+        niveau_ = niveau;
+        
+        if (!chargerNiveau(niveau_)) {
+            manager_.changerScene(SceneType::Menu, 0);
             return;
         }
-
-        game_ = std::make_unique<Game>(level_, etat_);
-
-        gfx_.InitialiserAffichage(game_->getLevel());
     }
 
     void JeuScene::gererEvenement(sf::Event& event) {
@@ -50,13 +50,39 @@ namespace sokoban {
 
         if (game_->estGagne()) {
             progression_.sauvegarderProgression(niveau_);
-            manager_.changerScene(SceneType::Niveau);
+            
+            int suivant = niveau_ + 1;
+
+            if (!chargerNiveau(suivant)) {
+                manager_.changerScene(SceneType::Menu, 0);
+            }
         }
     }
 
     void JeuScene::dessiner(sf::RenderWindow&) {
         if (!game_) return;
         gfx_.afficherPlateau(game_->getEtat(), game_->getLevel());
+    }
+
+    bool JeuScene::chargerNiveau(int niveau) {
+        Level lvl;
+        Etat etat;
+        etat.positionCaisse.clear();
+
+        try {
+            ChargeurNiveau::charger(nomNiveau(niveau), lvl, etat);
+        } catch (...) {
+            return false;
+        }
+
+        level_ = lvl;
+        etat_ = etat;
+        niveau_ = niveau;
+
+        game_ = std::make_unique<Game>(level_, etat_);
+        gfx_.InitialiserAffichage(game_->getLevel());
+
+        return true;
     }
 
 }
