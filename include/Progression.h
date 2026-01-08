@@ -17,7 +17,7 @@ private:
     std::string nomFichierScores;
 
 public:
-    Progression(const std::string& fichier = "sauvegarde.txt",const std::string& fScores = "scores.txt");
+    Progression(const std::string& fichier = "progression.txt",const std::string& fScores = "scores.txt");
 
     /**
      * Lit le fichier pour savoir quel est le dernier niveau débloqué

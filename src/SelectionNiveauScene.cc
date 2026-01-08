@@ -3,7 +3,7 @@
 
 namespace sokoban {
 
-SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), progression("sauvegarde/sauvegarde.txt") {
+SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), progression("sauvegarde/progression.txt") {
     // Chargement de la police
     if (!police.loadFromFile("asset/police/Minecraft.ttf")) {
         std::cerr << "Erreur : Police introuvable dans asset/" << std::endl;
