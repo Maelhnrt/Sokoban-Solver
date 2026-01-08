@@ -29,7 +29,7 @@ namespace sokoban {
         ScoreScene score(changeurScene);
         ReglesScene regles(changeurScene);
 
-        const int tileSize = 64;
+        const int tileSize = 128;
 
         sf::RenderWindow fenetreJeu(
             sf::VideoMode(1280, 720),

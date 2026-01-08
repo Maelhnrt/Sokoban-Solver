@@ -111,31 +111,56 @@ namespace sokoban {
 
         m_window->clear(sf::Color::Black);
 
+        sf::Vector2u winSize = m_window->getSize();
+        float winW = static_cast<float>(winSize.x);
+        float winH = static_cast<float>(winSize.y);
+
+        float levelW = static_cast<float>(plateau.getWidth() * m_tileSize);
+        float levelH = static_cast<float>(plateau.getHeight() * m_tileSize);
+
+        float scaleX = winW / levelW;
+        float scaleY = winH / levelH;
+        float scale = std::min(scaleX, scaleY);
+
+        float offsetX = (winW - (levelW * scale)) / 2.0f;
+        float offsetY = (winH - (levelH * scale)) / 2.0f;
+
+        auto dessinerAjuste = [&](sf::Sprite& s, const Position& p) {
+            float x = offsetX + (p.x * m_tileSize * scale);
+            float y = offsetY + (p.y * m_tileSize * scale);
+            s.setPosition(x, y);
+
+            float baseScale = static_cast<float>(m_tileSize) / 32.f; 
+            s.setScale(baseScale * scale, baseScale * scale);
+
+            m_window->draw(s);
+        };
+
+        
+        // Sols
         for (int y = 0; y < plateau.getHeight(); ++y) {
             for (int x = 0; x < plateau.getWidth(); ++x) {
                 Position p{x, y};
-                if (plateau.isFloor(p)) {
-                    drawAt(m_sprFloor, p);
-                }
+                if (plateau.isFloor(p)) dessinerAjuste(m_sprFloor, p);
             }
         }
 
-        // objectifs
-        for (const auto& p : posObjectif) drawAt(m_sprGoal, p);
+        // Objectifs
+        for (const auto& p : posObjectif) dessinerAjuste(m_sprGoal, p);
 
-        // murs
-        for (const auto& p : posMur) drawAt(m_sprWall, p);
+        // Murs
+        for (const auto& p : posMur) dessinerAjuste(m_sprWall, p);
 
-        // caisses
+        // Caisses
         for (const auto& p : courant.positionCaisse) {
             bool surObjectif = (posObjectif.count(p) > 0);
-            drawAt(surObjectif ? m_sprBoxGoal : m_sprBox, p);
+            dessinerAjuste(surObjectif ? m_sprBoxGoal : m_sprBox, p);
         }
 
-        // joueur
+        // Joueur
         const Position& pj = courant.positionJoueur;
         bool surObjectif = (posObjectif.count(pj) > 0);
-        drawAt(surObjectif ? m_sprPlayerGoal : m_sprPlayer, pj);
+        dessinerAjuste(surObjectif ? m_sprPlayerGoal : m_sprPlayer, pj);
 
         m_window->display();
     }
