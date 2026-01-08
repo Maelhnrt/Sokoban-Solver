@@ -70,12 +70,12 @@ namespace sokoban {
                 if (boutons[i].getGlobalBounds().contains(mousePos)) {
                     boutons[i].setFillColor(sf::Color::Blue);
                     options[i].setFillColor(sf::Color::White);
-                    bool surUnBouton = true;
+                    //bool surUnBouton = true;
                 } else {
                     boutons[i].setFillColor(sf::Color::White);
                     options[i].setFillColor(sf::Color::Black);
                 }
-                sf::Cursor curseur;
+                //sf::Cursor curseur;
                 /*if (surUnBouton) {
                     // Charge le curseur "Main" (système)
                     if (curseur.loadFromSystem(sf::Cursor::Hand)) {

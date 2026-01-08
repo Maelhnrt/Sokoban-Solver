@@ -1,37 +1,52 @@
 #include <iostream>
 #include <vector>
 #include <string>
-#include <memory>
 
 #include "include/MenuScene.h"
 #include "include/ChangementScene.h"
 #include "include/AffichageGraphique.h"
+#include "include/ChargeurNiveau.h"
+#include "include/Level.h"
+#include "include/Etat.h"
 #include "include/SelectionNiveauScene.h"
-#include "include/ScoreScene.h"
-#include "include/JeuScene.h"
+#include "include/ReglesScene.h"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
 #include <SFML/Window.hpp>
+#include <SFML/Network.hpp>
 
 namespace sokoban {
     int mainGraphic(){
+        Level level;
+        Etat etat;
         ChangementScene changeurScene;
-
-        std::vector<SceneType> typeOption = {
-            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Quitter
-        };
+        /**
+         * Menu
+         */
+        std::vector<SceneType> typeOption = {SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Quitter};
         std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Quitter"};
-
         MenuScene menu(nomOption, typeOption, changeurScene); 
         SelectionNiveauScene selection(changeurScene);
-        ScoreScene score(changeurScene);
+        /**
+         * Regles
+         */
+        ReglesScene regles(changeurScene);
+
+        try {
+            ChargeurNiveau::charger("./Niveau/00.txt", level, etat);
+        } catch (const std::exception& e) {
+            std::cerr << "Erreur chargement niveau : " << e.what() << "\n";
+            return 1;
+        }
         
-        const int tileSize = 64;
+        const int tileSize = 32;
+        const unsigned int widthPx = static_cast<unsigned int>(level.getWidth() * tileSize);
+        const unsigned int heightPx = static_cast<unsigned int>(level.getHeight() * tileSize);
 
         sf::RenderWindow fenetreJeu(
-            sf::VideoMode(1600, 900),
-            "SOKOBAN",
+            sf::VideoMode(800, 600),
+            "SOKOBAN - Test Niveau",
             sf::Style::Titlebar | sf::Style::Close
         );
         fenetreJeu.setFramerateLimit(60);
@@ -44,9 +59,6 @@ namespace sokoban {
             std::cerr << "Erreur : impossible de charger les textures SFML.\n";
             return 1;
         }
-
-        std::unique_ptr<JeuScene> jeu = nullptr;
-        SceneType scenePrecedente = changeurScene.getSceneCurr();
 
         sf::Event ev;
         /**
@@ -65,45 +77,23 @@ namespace sokoban {
 
                 if(ev.type == sf::Event::Closed){
                     fenetreJeu.close();
-                    break;
                 }
                 if (typeCourant == SceneType::Menu) {
                     menu.gererEvenement(ev);
                 } else if (typeCourant == SceneType::Niveau) {
                     selection.gererEvenement(ev);
-                } else if (typeCourant == SceneType::Score) { 
-                    score.gererEvenement(ev);
-                } else if (typeCourant == SceneType::Jeu) {
-                    if (jeu) jeu->gererEvenement(ev);
+                } else if(typeCourant == SceneType::Regles){
+                    regles.gererEvenement(ev);
                 }
-                if (typeCourant == SceneType::Quitter) {
+               if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
-                    break;
                 }
-
-                typeCourant = changeurScene.getSceneCurr();
             }
-
-            if (scenePrecedente != SceneType::Jeu && changeurScene.getSceneCurr() == SceneType::Jeu) {
-                int niveauChoisi = changeurScene.getNiveauSelect();
-                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx);
-            }
-
-            if (scenePrecedente == SceneType::Jeu && changeurScene.getSceneCurr() != SceneType::Jeu) {
-                jeu.reset();
-            }
-
-            scenePrecedente = changeurScene.getSceneCurr();
             
-            if (changeurScene.getSceneCurr() == SceneType::Jeu && jeu) {
-                jeu->mettreAJour();
-            }
-
             fenetreJeu.clear();
-
-            SceneType s = changeurScene.getSceneCurr();
+            
             // On dessine la scène active
-            if (s == SceneType::Menu) {
+            if (typeCourant == SceneType::Menu) {
                 menu.dessiner(fenetreJeu);
             } else if (s == SceneType::Niveau) {
                 selection.mettreAJour();
