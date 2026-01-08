@@ -5,6 +5,10 @@
 
 namespace sokoban {
 
+ /**
+ * Constructeur  scène des scores
+ * @param m Référence au gestionnaire de changement de scène.
+ */
 ScoreScene::ScoreScene(ChangementScene& m) : manager(m) {
     if (!police.loadFromFile("asset/police/Minecraft.ttf")) {
         std::cerr << "Erreur : Police introuvable dans asset/" << std::endl;
@@ -18,9 +22,11 @@ ScoreScene::ScoreScene(ChangementScene& m) : manager(m) {
 
     chargerMeilleursScores();
 }
-
+/**
+ * Lit le fichier scores.txt et génère le textes pour l'affichage
+ */
 void ScoreScene::chargerMeilleursScores() {
-    // On suppose un fichier formaté ainsi : niveau coups temps
+    // On suppose un fichier formaté comme ca : niveau coups temps
     std::ifstream fichier("sauvegarde/scores.txt");
     int niveau, coups;
     float temps;
@@ -31,7 +37,7 @@ void ScoreScene::chargerMeilleursScores() {
         sf::Text txt;
         txt.setFont(police);
         
-        // Formatage de la ligne de score
+        // Formatage des scores (ex: "Niveau 1 : 12 coups | 45 sec")
         std::string scoreStr = "Niveau " + std::to_string(niveau) + " : " +
                                std::to_string(coups) + " coups | " +
                                std::to_string(static_cast<int>(temps)) + " sec";
@@ -45,6 +51,7 @@ void ScoreScene::chargerMeilleursScores() {
         i++;
     }
 
+    // cas où le fichier est vide ou inexistant
     if (lignesScores.empty()) {
         sf::Text vide;
         vide.setFont(police);
@@ -55,6 +62,10 @@ void ScoreScene::chargerMeilleursScores() {
     }
 }
 
+/**
+ * Gère les entrées utilisateur pour quitter la scène des scores
+ * @param event L'événement SFML 
+ */
 void ScoreScene::gererEvenement(sf::Event& event) {
     // Retour au menu si on appuie sur Echap ou si on clique n'importe où
     if (event.type == sf::Event::KeyPressed) {
@@ -63,7 +74,6 @@ void ScoreScene::gererEvenement(sf::Event& event) {
         }
     }
     
-    // Optionnel : clic pour retour
     if (event.type == sf::Event::MouseButtonPressed) {
          manager.changerScene(SceneType::Menu);
     }
@@ -71,6 +81,9 @@ void ScoreScene::gererEvenement(sf::Event& event) {
 
 void ScoreScene::mettreAJour() {}
 
+/**
+ * @param window La fenêtre de rendu SFML.
+ */
 void ScoreScene::dessiner(sf::RenderWindow& window) {
     window.draw(titre);
     for (const auto& ligne : lignesScores) {
@@ -86,4 +99,4 @@ void ScoreScene::dessiner(sf::RenderWindow& window) {
     window.draw(info);
 }
 
-} // namespace sokoban
+} 
