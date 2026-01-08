@@ -12,6 +12,7 @@
 #include "Direction.h"
 #include "InputGraphique.h"
 #include <SFML/Graphics.hpp>
+#include <SFML/System.hpp> 
 #include <memory>
 #include <string>
 
@@ -30,6 +31,7 @@ private:
 
     int niveau_ = 0;
 
+    sf::Clock chronometre_;
     bool chargerNiveau(int niveau);
 public:
     /**

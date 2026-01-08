@@ -50,6 +50,10 @@ namespace sokoban {
 
         if (game_->estGagne()) {
             progression_.sauvegarderProgression(niveau_);
+
+            int coups = game_->getNbCoups(); 
+            float temps = chronometre_.getElapsedTime().asSeconds();
+            progression_.sauvegarderSiMeilleur(niveau_, coups, temps);
             
             int suivant = niveau_ + 1;
 
@@ -81,6 +85,8 @@ namespace sokoban {
 
         game_ = std::make_unique<Game>(level_, etat_);
         gfx_.InitialiserAffichage(game_->getLevel());
+
+        chronometre_.restart();
 
         return true;
     }

@@ -26,8 +26,10 @@ ScoreScene::ScoreScene(ChangementScene& m) : manager(m) {
  * Lit le fichier scores.txt et génère le textes pour l'affichage
  */
 void ScoreScene::chargerMeilleursScores() {
-    // On suppose un fichier formaté comme ca : niveau coups temps
+    lignesScores.clear();
+    // On suppose un fichier comme ca : niveau coups temps
     std::ifstream fichier("sauvegarde/scores.txt");
+    if (!fichier.is_open()) return;    
     int niveau, coups;
     float temps;
 
@@ -79,7 +81,9 @@ void ScoreScene::gererEvenement(sf::Event& event) {
     }
 }
 
-void ScoreScene::mettreAJour() {}
+void ScoreScene::mettreAJour() {
+    chargerMeilleursScores();
+}
 
 /**
  * @param window La fenêtre de rendu SFML.

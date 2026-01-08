@@ -30,7 +30,7 @@ namespace sokoban {
         const int tileSize = 64;
 
         sf::RenderWindow fenetreJeu(
-            sf::VideoMode(1280, 720),
+            sf::VideoMode(1600, 900),
             "SOKOBAN",
             sf::Style::Titlebar | sf::Style::Close
         );
@@ -109,6 +109,7 @@ namespace sokoban {
                 selection.mettreAJour();
                 selection.dessiner(fenetreJeu);
             } else if (s == SceneType::Score) { 
+                score.mettreAJour();
                 score.dessiner(fenetreJeu);
             } else if (s == SceneType::Jeu) {
                 if (jeu) jeu->dessiner(fenetreJeu);
