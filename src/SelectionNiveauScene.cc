@@ -16,10 +16,11 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
     titre.setFillColor(sf::Color::White);
     titre.setPosition(200, 50);
 
-    //2 lignes de 5
     size_t niveauMax = progression.chargerNiveauMax(); 
 
-    for (size_t i = 0; i < 10; ++i) {
+    //nb de niveaux existants
+    size_t nbNiveauxTotal = 12;
+    for (size_t i = 0; i < nbNiveauxTotal; ++i) {
         float x = 100 + (i % 5) * 120;
         float y = 200 + (i / 5) * 120;
 
