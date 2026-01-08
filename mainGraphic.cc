@@ -106,6 +106,7 @@ namespace sokoban {
             if (s == SceneType::Menu) {
                 menu.dessiner(fenetreJeu);
             } else if (s == SceneType::Niveau) {
+                selection.mettreAJour();
                 selection.dessiner(fenetreJeu);
             } else if (s == SceneType::Score) { 
                 score.dessiner(fenetreJeu);

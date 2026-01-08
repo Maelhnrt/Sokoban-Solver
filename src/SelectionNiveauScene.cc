@@ -68,8 +68,16 @@ void SelectionNiveauScene::gererEvenement(sf::Event& event) {
 }
 
 void SelectionNiveauScene::mettreAJour() {
-}
+    size_t niveauMax = progression.chargerNiveauMax(); 
 
+    for (size_t i = 0; i < boutons.size(); ++i) {
+        if (i > niveauMax) {
+            boutons[i].setFillColor(sf::Color(100, 100, 100)); // Gris si verrouillé
+        } else {
+            boutons[i].setFillColor(sf::Color::Blue); // Bleu si débloqué
+        }
+    }
+}
 void SelectionNiveauScene::dessiner(sf::RenderWindow& window) {
     window.draw(titre);
     for (size_t i = 0; i < boutons.size(); ++i) {
