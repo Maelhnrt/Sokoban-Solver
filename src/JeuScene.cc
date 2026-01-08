@@ -12,7 +12,7 @@ namespace sokoban {
     }
 
     JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx)
-        : progression_("sauvegarde/sauvegarde.txt", "sauvegarde/scores.txt"),
+        : progression_("sauvegarde/progression.txt", "sauvegarde/scores.txt"),
           manager_(m),
           gfx_(gfx), 
           niveau_(niveau) 
