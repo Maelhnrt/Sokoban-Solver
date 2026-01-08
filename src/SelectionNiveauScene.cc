@@ -17,7 +17,7 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
     titre.setPosition(200, 50);
 
     //2 lignes de 5
-    int niveauMax = progression.chargerNiveauMax(); 
+    size_t niveauMax = progression.chargerNiveauMax(); 
 
     for (size_t i = 0; i < 10; ++i) {
         float x = 100 + (i % 5) * 120;
