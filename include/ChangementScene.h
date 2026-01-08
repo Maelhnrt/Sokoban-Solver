@@ -1,6 +1,6 @@
 
-#ifndef CHANGEMENT_SCENE_H
-#define CHANGEMENT_SCENE_H
+#ifndef SOKOBAN_CHANGEMENT_SCENE_H
+#define SOKOBAN_CHANGEMENT_SCENE_H
 
 #include "../include/Scene.h"
 

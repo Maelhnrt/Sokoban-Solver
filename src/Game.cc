@@ -89,8 +89,14 @@ namespace sokoban {
     }
 
     bool Game::estGagne() const {
-        for (const Position& p : etatCourant_.positionCaisse) {
-            if (!level_.isGoal(p)) return false;
+        for (int y = 0; y < level_.getHeight(); ++y) {
+            for (int x = 0; x < level_.getWidth(); ++y) {
+                Position p{x,y};
+                if (level_.isGoal(p)) {
+                    if (etatCourant_.positionCaisse.count(p) == 0)
+                        return false;
+                }
+            }
         }
         return true;
     }

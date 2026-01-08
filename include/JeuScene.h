@@ -5,27 +5,39 @@
 #include "Game.h"            
 #include "Progression.h"     
 #include "ChangementScene.h" 
-#include <map>
+#include "ChargeurNiveau.h"
+#include "AffichageGraphique.h"
+#include "Level.h"
+#include "Etat.h"
+#include "Direction.h"
+#include "InputGraphique.h"
+#include <SFML/Graphics.hpp>
+#include <memory>
+#include <string>
 
 namespace sokoban {
 
 class JeuScene : public Scene {
 private:
-    Game game;              
-    Progression progression; 
-    ChangementScene& manager; 
-    
-    // Ressources graphiques
-    sf::Texture texMur, texCaisse, texJoueur, texObjectif, texSol;
-    sf::Sprite spriteJeu;
-    const int TILE_SIZE = 32; // Taille d'une case en pixesl
+    Level level_;
+    Etat etat_;
+    std::unique_ptr<Game> game_;
+    InputGraphique input_;
 
+    Progression progression_;
+    ChangementScene& manager_;
+    AffichageGraphique& gfx_;
+
+    int niveau_ = 0;
 public:
     /**
+     * Afficher le niveau
+     *
      * @param niveau Numero du niveau à charger (0 à 9)
      * @param m Référence vers le manager pour changer de scène après une victoire
+     * @param gfx Référence vers l'affichage graphique
      */
-    JeuScene(int niveau, ChangementScene& m);
+    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx);
 
     /**
      * Gère les touches en appelant game.deplacerJoueur()
