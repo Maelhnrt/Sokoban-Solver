@@ -10,7 +10,7 @@ CXXFLAGS = -std=c++17 -Wall -Wextra -Iinclude
 # Bibliothèques à lier
 LDFLAGS = -lsfml-graphics -lsfml-window -lsfml-system -lncurses
 # Liste des fichiers sources
-SRCS = ../main.cc $(wildcard ../src/*.cc)
+SRCS = ../mainGraphic.cc $(wildcard ../src/*.cc)
 
 # Liste des fichiers objets (on remplace .cc par .o)
 OBJS = $(SRCS:.cc=.o)

@@ -2,12 +2,13 @@
 #include <vector>
 #include <string>
 
-#include "../include/MenuScene.h"
-#include "../include/ChangementScene.h"
-#include "../include/AffichageGraphique.h"
-#include "../include/ChargeurNiveau.h"
-#include "../include/Level.h"
-#include "../include/Etat.h"
+#include "include/MenuScene.h"
+#include "include/ChangementScene.h"
+#include "include/AffichageGraphique.h"
+#include "include/ChargeurNiveau.h"
+#include "include/Level.h"
+#include "include/Etat.h"
+#include "include/SelectionNiveauScene.h"
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
@@ -22,6 +23,7 @@ namespace sokoban {
         std::vector<SceneType> typeOption = {SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Quitter};
         std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Quitter"};
         MenuScene menu(nomOption, typeOption, changeurScene); 
+        SelectionNiveauScene selection(changeurScene);
 
         SceneType sceneCurr = SceneType::Menu;
 
@@ -58,22 +60,38 @@ namespace sokoban {
          */
         while(fenetreJeu.isOpen()){
             /**
-             * Gestion des évenement
+             * Récuperer scène actuelle
+             */
+            SceneType typeCourant = changeurScene.getSceneCurr();
+
+            /**
+             * Gestion des évenements
              */
             while(fenetreJeu.pollEvent(ev)){
 
                 if(ev.type == sf::Event::Closed){
                     fenetreJeu.close();
                 }
-                if (ev.type == sf::Event::KeyPressed && ev.key.code == sf::Keyboard::Escape) {
+                if (typeCourant == SceneType::Menu) {
+                    menu.gererEvenement(ev);
+                } else if (typeCourant == SceneType::Niveau) {
+                    selection.gererEvenement(ev);
+                }
+               if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
                 }
-                menu.gererEvenement(ev);
             }
-            fenetreJeu.clear();
-            menu.dessiner(fenetreJeu);
-            fenetreJeu.display();
             
+            fenetreJeu.clear();
+            
+            // On dessine la scène active
+            if (typeCourant == SceneType::Menu) {
+                menu.dessiner(fenetreJeu);
+            } else if (typeCourant == SceneType::Niveau) {
+                selection.dessiner(fenetreJeu);
+            }
+
+            fenetreJeu.display();
         }
         return 0;
     }
