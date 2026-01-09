@@ -70,11 +70,11 @@ namespace sokoban {
 
     class SolverAStar : public Solver {
         public:
-    }
+    };
 
 
 
     class SolverBackTracking : public Solver {
         public:
-    }
+    };
 }

@@ -18,7 +18,7 @@ namespace sokoban {
         int noeudsExplores; // complexite
         double tempsExecution; // en secondes
         std::vector<Direction> chemin;
-    }
+    };
 
 
 class Solver {
