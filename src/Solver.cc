@@ -34,7 +34,7 @@ namespace sokoban {
         std::vector<Direction> chemin;
 
         // comparaison cout f
-        bool operator(const Node& other) const {
+        bool operator<(const Node& other) const {
             return cout_f > other.cout_f;
         }
     };
@@ -58,6 +58,50 @@ namespace sokoban {
         return total;
     }
 
+    struct MoveResult {
+        bool valide;
+        Etat nouvelEtat;
+        int cout;
+    }
+
+    /**
+     * Permet de simuler un mouvement pour acquérir l'etat suivant
+     */
+    MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
+        int dx = 0, dy = 0;
+        switch (dir) {
+            case Direction::Haut: dy = -1; break;
+            case Direction::Bas: dy = 1; break;
+            case Direction::Gauche: dx = 1; break;
+            case Direction::Droite: dx = 1; break;
+        }
+
+        Position posJoueur = courant.positionJoueur;
+        Position nextPos = {posJoueur.x + dx, posJoueur.y + dy};
+        
+        if (!niveau.inBounds(nextPos) || level.isWall(nextPos)) {
+            return {false, courant, 0};
+        }
+
+        Etat futur = courant;
+        bool estCaisse = (courant.positionCaisse.count(nextPos) > 0);
+
+        if (!estCaisse) {
+            futur.positionJoueur = nextPos;
+            return {true, futur, 1};
+        } else {
+            Position behindBox = {nextPos.x + dx, nextPos.y + dy};
+            
+            if (!niveau.inBounds(behindBox) || niveau.isWall(behindBox)) return {false, courant, 0};
+            if (courant.positionCaisse.count(behindBox) > 0) return {false, courant, 0};
+
+            futur.positionCaisse.erase(nextPos);
+            futur.positionCaisse.insert(behindBox);
+            futur.positionJoueur = nextPos;
+
+            return {true, futur, 1};
+        }
+    }
 
 
     class SolverBFS : public Solver {
@@ -71,7 +115,32 @@ namespace sokoban {
 
     class SolverAStar : public Solver {
         public:
+            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
+                auto tStart = std::chrono::high_resolution_clock::now();
 
+                /**
+                 * On commence par créer nos structures pour stocker les structures node
+                 * et les etats au fur et à mesure qu'on avance
+                 */
+                std::priority_queue<Node, std::vector<Node>, std::greater<Node>> openSet;
+                std::set<Etat> closedSet;
+
+                Node n;
+                n.etat = start;
+                n.cout_g = 0;
+                n.cout_h = hManhattan(niveau, etatInitial);
+                n.cout_f = n.cout_g + n.cout_h;
+
+                openSet.push(n);
+                closedSet.insert(etatInitial);
+
+                int explored = 0;
+
+                while(true) {
+                    Node current = openSet.top();
+                    openSet.pop();
+                }
+            }
     }
 
 
