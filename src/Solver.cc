@@ -21,7 +21,7 @@ namespace sokoban {
 
     bool Solver::estBloque(const Level& niveau, const Etat& e) {
         for (const auto& c : e.positionCaisse) {
-            if (isCornerDeadlock(lvl, c)) return true;
+            if (isCornerDeadlock(niveau, c)) return true;
         }
         return false;
     }
@@ -50,7 +50,7 @@ namespace sokoban {
         for (const auto& box : e.positionCaisse) {
             int minD = 10000;
             for (const auto& g : goals) {
-                int d = std::abs(box.g - g.x) + std::abs(box.y - g.y);
+                int d = std::abs(box.x - g.x) + std::abs(box.y - g.y);
                 if (d < minD) minD = d;
             }
             total += minD;
@@ -62,7 +62,7 @@ namespace sokoban {
         bool valide;
         Etat nouvelEtat;
         int cout;
-    }
+    };
 
     /**
      * Permet de simuler un mouvement pour acquérir l'etat suivant
@@ -79,7 +79,7 @@ namespace sokoban {
         Position posJoueur = courant.positionJoueur;
         Position nextPos = {posJoueur.x + dx, posJoueur.y + dy};
         
-        if (!niveau.inBounds(nextPos) || level.isWall(nextPos)) {
+        if (!niveau.inBounds(nextPos) || niveau.isWall(nextPos)) {
             return {false, courant, 0};
         }
 
@@ -126,7 +126,7 @@ namespace sokoban {
                 std::set<Etat> closedSet;
 
                 Node n;
-                n.etat = start;
+                n.etat = etatInitial;
                 n.cout_g = 0;
                 n.cout_h = hManhattan(niveau, etatInitial);
                 n.cout_f = n.cout_g + n.cout_h;
@@ -141,11 +141,11 @@ namespace sokoban {
                     openSet.pop();
                 }
             }
-    }
+    };
 
 
 
     class SolverBackTracking : public Solver {
         public:
-    }
+    };
 }
