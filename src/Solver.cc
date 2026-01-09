@@ -1,5 +1,6 @@
 #include "../include/Solver.h"
 #include <queue>
+#include <list>
 #include <set>
 #include <map>
 #include <cmath>
@@ -255,4 +256,179 @@ namespace sokoban {
             }
     };
 
+    class SolverBackTracking : public Solver {
+        public:
+            /**
+             * Principe : 
+             *  On part du point d'origine S du joueur
+             *  On prend le premier voisin on effectue un parcours en profondeur depuis ce voisin
+             *  Si on est coincé on retourne en arrière de 1 et on teste les possibilités encore non explorés
+             * 
+             * Besoins : 
+             *  Stockage du chemin courant
+             *  Stockage des noeuds déjà explorés (configuration position du joueur + caisse)
+             * 
+             * Optimisations possibles :
+             *  Limite croissante :
+             *      Au lieu d'effectuer un parcours en profondeur complet jusqu'à echec
+             *      On fixe une limite 1 au depart puis on l'augmente dès qu'on a tout tester jusqu'à trouver la solution
+             *      Cela permet de trouver la solution plus optimale
+             * 
+             *  Heuristique :
+             *      Au lieu de prendre le premier voisin qui viens 
+             *      On calcul pour chaque nouvelle configuration possible son score (heuristique)
+             *      On trie par ordre decroissant de score les configurations et on prend la première
+             * 
+             *  DeadLock : 
+             *      Eviter les configurations ou les caisses sont coincées
+             * 
+             */
+            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override{
+                auto tStart = std::chrono::high_resolution_clock::now();
+                std::set<Etat> etatVisite;
+                std::list<Chemin> cheminCurr;
+                Rapport res;
+                res.nomAlgo = "Backtracking";
+                /**
+                 * Cas où l'algo trouve une solution
+                 */
+                if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr)){
+                    /**
+                     * Arrêt du chrono Récuperation du temps d'execution
+                     */
+                    auto tEnd = std::chrono::high_resolution_clock::now();
+                    std::chrono::duration<double> diff = tEnd - tStart;
+
+                    res.resolu = true;
+                    res.nbActions = cheminCurr.size();
+                    res.noeudsExplores = 0;
+                    res.tempsExecution = diff.count();
+                    while(!cheminCurr.empty()){
+                        res.chemin.push_back(cheminCurr.front().dir);
+                        cheminCurr.pop_front();
+                    }
+                    /**
+                     * Cas où l'algo echoue a trouver une solution (trop de temps ou pas de solution)
+                     */
+                }else{
+                    /**
+                     * Arrêt du chrono Récuperation du temps d'execution
+                     */
+                    auto tEnd = std::chrono::high_resolution_clock::now();
+                    std::chrono::duration<double> diff = tEnd - tStart;
+
+                    res.resolu = false;
+                    res.nbActions = 0;
+                    res.noeudsExplores = 0;
+                    res.tempsExecution = diff.count();
+                    res.chemin = {};
+                }
+                return res;
+            }
+            /**
+             * Fonction interne au solver
+             */
+            private:
+                /**
+                 * Structure interne : 
+                 * Associe un etat a son heuristique (pour la file de priorité)
+                 */
+                struct HeuristiqueConf{
+                    Etat conf;
+                    int heuristique;
+                    Direction dir;
+                    
+                    bool operator>(const HeuristiqueConf& autre) const{
+                        return heuristique > autre.heuristique;
+                    }
+                };
+                /**
+                 * Structure interne : 
+                 *  associe un etat à une direction (pour le chemin)
+                 */
+                struct Chemin {
+                    Etat conf;
+                    Direction dir;
+                };
+
+
+                /**
+                 * Appel recurssif de backTracking
+                 */
+                bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Chemin> &cheminCurr){
+
+                    /**
+                     * Condition de fin de la récursion
+                     *  Si l'état courant est l'objectif on retourne vrai
+                     */
+                    if(hManhattan(niveau, etatCurr) == 0){
+                        return true;
+                    }
+                    /**
+                     * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
+                     */
+                    std::priority_queue<HeuristiqueConf, std::vector<HeuristiqueConf>, std::greater<HeuristiqueConf>> confSuivant;
+                    std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                    /**
+                     * Pour toutes les directions on regarde la prochaine configuration du plateau
+                     */
+                    for(Direction i : dir){
+                        MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
+                        /**
+                         * On insert seulement si : 
+                         *  le coup est valide
+                         *  la configuration n'a pas déjà été exploré
+                         *  la configuration n'est pas bloquante
+                         */
+                        if(currMove.valide 
+                        && etatVisite.count(currMove.nouvelEtat) 
+                        && !estBloque(niveau, currMove.nouvelEtat)){
+
+                            HeuristiqueConf newConf;
+                            newConf.conf = currMove.nouvelEtat;
+                            newConf.dir = i;
+                            newConf.heuristique = hManhattan(niveau, newConf.conf);
+
+                            confSuivant.push(newConf);
+                        }
+                    }
+                    /**
+                     * Si au moins une configuration est valide :
+                     *  On appelle recurssivement resoudre rec avec la configuration la plus optimisé
+                     *  on insère cette configuration dans cheminCurr
+                     */
+                    if(!confSuivant.empty()){
+                        HeuristiqueConf prochainCoup = confSuivant.top();
+
+                        Chemin newChemin;
+                        newChemin.conf = prochainCoup.conf;
+                        newChemin.dir = prochainCoup.dir;
+                        cheminCurr.push_front(newChemin);
+
+                        backTrackRec(niveau, prochainCoup.conf, etatVisite, cheminCurr);
+                    }else{
+                        /**
+                         * Sinon
+                         *  Si aucune configuration n'est valide depuis cette branche :
+                         *      On supprime la configuration courante du chemin
+                         *      Si le chemin est vide : 
+                         *          On a plus aucune branche a visiter on retourne false DEUXIÈME FIN DE L'ALGO AVEC ECHEC --> PAS DE SOLUTION
+                         *      Sinon :
+                         *          On insère dans etatVisite la configuration courante
+                         *          On appelle recurssivement resoudreRec depuis la configuration précedante
+                         */
+                        Chemin predConf = cheminCurr.front();
+                        etatVisite.insert(predConf.conf);
+                        cheminCurr.pop_front();
+                        
+                        if(cheminCurr.empty()){
+                            return false;
+                        }else{
+                            Etat nextConf = cheminCurr.front().conf;
+                            backTrackRec(niveau, nextConf, etatVisite, cheminCurr);
+                        }
+                    }
+                    
+                }
+        };
 }
