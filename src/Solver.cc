@@ -16,6 +16,7 @@ namespace sokoban {
         bool wB = niveau.isWall({p.x, p.y + 1});
         bool wG = niveau.isWall({p.x - 1, p.y});
         bool wD = niveau.isWall({p.x + 1, p.y});
+        return (wH && wG) || (wH && wD) || (wB && wG) || (wB && wD);
     }
 
     bool Solver::estBloque(const Level& niveau, const Etat& e) {
@@ -58,7 +59,7 @@ namespace sokoban {
     }
 
 
-    
+
     class SolverBFS : public Solver {
         public:
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
@@ -70,11 +71,12 @@ namespace sokoban {
 
     class SolverAStar : public Solver {
         public:
-    };
+
+    }
 
 
 
     class SolverBackTracking : public Solver {
         public:
-    };
+    }
 }
