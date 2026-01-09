@@ -11,6 +11,7 @@
 #include "Etat.h"
 #include "Direction.h"
 #include "InputGraphique.h"
+#include "Solver.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp> 
 #include <memory>
@@ -20,19 +21,23 @@ namespace sokoban {
 
 class JeuScene : public Scene {
 private:
+
+    bool chargerNiveau(int niveau);
+    void lancerSolver();
+
+    int niveau_;
     Level level_;
     Etat etat_;
     std::unique_ptr<Game> game_;
+    
     InputGraphique input_;
-
     Progression progression_;
     ChangementScene& manager_;
     AffichageGraphique& gfx_;
 
-    int niveau_ = 0;
-
     sf::Clock chronometre_;
-    bool chargerNiveau(int niveau);
+
+    
 public:
     /**
      * Afficher le niveau

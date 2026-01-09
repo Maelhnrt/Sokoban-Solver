@@ -34,7 +34,7 @@ namespace sokoban {
         std::vector<Direction> chemin;
 
         // comparaison cout f
-        bool operator<(const Node& other) const {
+        bool operator>(const Node& other) const {
             return cout_f > other.cout_f;
         }
     };
@@ -48,7 +48,7 @@ namespace sokoban {
                 if (niveau.isGoal({x,y})) goals.push_back({x, y});
 
         for (const auto& box : e.positionCaisse) {
-            int minD = 10000;
+            int minD = 100000;
             for (const auto& g : goals) {
                 int d = std::abs(box.x - g.x) + std::abs(box.y - g.y);
                 if (d < minD) minD = d;
@@ -72,7 +72,7 @@ namespace sokoban {
         switch (dir) {
             case Direction::Haut: dy = -1; break;
             case Direction::Bas: dy = 1; break;
-            case Direction::Gauche: dx = 1; break;
+            case Direction::Gauche: dx = -1; break;
             case Direction::Droite: dx = 1; break;
         }
 
@@ -207,17 +207,52 @@ namespace sokoban {
                 closedSet.insert(etatInitial);
 
                 int explored = 0;
+                int maxNodes = 200000;
 
                 while(true) {
                     Node current = openSet.top();
                     openSet.pop();
+                    explored++;
+
+                    if (explored > maxNodes){
+                        return {"A*", false, 0, explored, 0.0, {}};
+                        break;
+                    } 
+
+                    // Victoire ?
+                    bool win = true;
+                    for(auto c : current.etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
+                    if (win) {
+                        auto tEnd = std::chrono::high_resolution_clock::now();
+                        std::chrono::duration<double> diff = tEnd - tStart;
+                        return {"A*", true, (int)current.chemin.size(), explored, diff.count(), current.chemin};
+                        break;
+                    }
+
+                    Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                    for (auto dir : dirs) {
+                        MoveResult res = simulerMouvement(niveau, current.etat, dir);
+                        if (res.valide) {
+                            if (estBloque(niveau, res.nouvelEtat)) continue;
+
+                            if (closedSet.find(res.nouvelEtat) == closedSet.end()) {
+                                closedSet.insert(res.nouvelEtat);
+
+                                Node neighbor;
+                                neighbor.etat = res.nouvelEtat;
+                                neighbor.cout_g = current.cout_g + 1;
+                                neighbor.cout_h = hManhattan(niveau, res.nouvelEtat);
+                                neighbor.cout_f = neighbor.cout_g + neighbor.cout_h;
+                                neighbor.chemin = current.chemin;
+                                neighbor.chemin.push_back(dir);
+
+                                openSet.push(neighbor);
+                            }
+                        }
+                    }
                 }
+                return {"A*", false, 0, explored, 0.0, {}};
             }
     };
 
-
-
-    class SolverBackTracking : public Solver {
-        public:
-    };
 }
