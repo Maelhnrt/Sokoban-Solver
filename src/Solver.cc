@@ -105,10 +105,82 @@ namespace sokoban {
 
 
     class SolverBFS : public Solver {
-        public:
-            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
 
-            }
+        public:
+
+        /** 
+         * Parcorus en Largeur, Fonctionnement : 
+         * 1.exploration : Utilise une file pour explorer les configs niveau par niveau
+         * 2. mémoire : Utilise un set pour stocker les états déja vus 
+         * + Vérifie les blocages avant d'ajouter un état pour optimiser
+        */
+            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
+                auto debut = std::chrono::steady_clock::now();
+                Rapport r;
+                r.nomAlgo = "BFS";
+                r.resolu = false;
+                r.noeudsExplores = 0;
+
+                // structures de recherche
+                std::queue<Node> file;
+                std::set<Etat> visites;
+
+                Node racine;
+                racine.etat = etatInitial;
+                racine.cout_g = 0;
+                file.push(racine);
+                visites.insert(etatInitial);
+
+                std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+
+                // Boucle principale BFS
+                while (!file.empty()) {
+                    Node actuel = file.front();
+                    file.pop();
+                    r.noeudsExplores++;
+
+                    // Win condiction: On vérifie si toutes les caisses sont sur des objo
+                    bool gagne = true;
+                    for (const auto& box : actuel.etat.positionCaisse) {
+                        if (!niveau.isGoal(box)) {
+                            gagne = false;
+                            break;
+                        }
+                    }
+
+                    if (gagne) {
+                        auto fin = std::chrono::steady_clock::now();
+                        r.resolu = true;
+                        r.chemin = actuel.chemin;
+                        r.nbActions = actuel.chemin.size();
+                        r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+                        return r;
+                    }
+                    
+                    // exploration des voisins
+                    for (Direction d : directions) {
+                        MoveResult res = simulerMouvement(niveau, actuel.etat, d);
+
+                        if (res.valide) {
+                            // vérifie si état est nouveau Et pas bloqué
+                            if (visites.find(res.nouvelEtat) == visites.end() && !estBloque(niveau, res.nouvelEtat)) {
+                                visites.insert(res.nouvelEtat);
+
+                                Node prochain;
+                                prochain.etat = res.nouvelEtat;
+                                prochain.chemin = actuel.chemin;
+                                prochain.chemin.push_back(d);
+                                
+                                file.push(prochain);
+                            }
+                        }
+                    }
+                    }
+
+                    auto fin = std::chrono::steady_clock::now();
+                    r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+                    return r;
+                    }
     };
 
 
