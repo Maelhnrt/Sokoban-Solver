@@ -19,7 +19,7 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
     size_t niveauMax = progression.chargerNiveauMax(); 
 
     //nb de niveaux existants
-    size_t nbNiveauxTotal = 12;
+    size_t nbNiveauxTotal = 15;
     for (size_t i = 0; i < nbNiveauxTotal; ++i) {
         float x = 100 + (i % 5) * 120;
         float y = 200 + (i / 5) * 120;
