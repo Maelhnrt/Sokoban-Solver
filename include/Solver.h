@@ -2,21 +2,41 @@
 #define SOKOBAN_SOLVER_H
 
 #include <vector>
+#include <string>
 #include "Level.h"      
 #include "Etat.h"      
 #include "Direction.h"  
 
 namespace sokoban {
+    /**
+     * Structure pour stocker les etats de chaque algo
+     */
+    struct Rapport {
+        std::string nomAlgo;
+        bool resolu;
+        int nbActions; // longueur de la solution
+        int noeudsExplores; // complexite
+        double tempsExecution; // en secondes
+        std::vector<Direction> chemin;
+    }
+
 
 class Solver {
 public:
-    virtual ~Solver() = default; // destrcuteur 
+    virtual ~Solver() = default; // destructeur 
 
     /**
      * Tente de résoudre le niveau donné
      * @return un vecteur de directions à prendre Ou un vecteur vide si aucune solution
      */
-    virtual std::vector<Direction> resoudre(const Level& niveau, const Etat& depart) = 0;
+    virtual Rapport resoudre(const Level& niveau, const Etat& etatInitial) = 0;
+
+    protected:
+        /**
+         * pour tous
+         */
+        bool estBloque(const Level& niveau, const Etat& e);
+        bool isCornerDeadlock(const Level& niveau, Position p);
 };
 
 }
