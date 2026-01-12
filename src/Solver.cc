@@ -355,6 +355,37 @@ namespace sokoban {
                     return true;
                 };
 
+                auto estBloqueCarreSeulement = [&](const Etat& e) {
+                for (const auto& c : e.positionCaisse) {
+                    int x = c.x;
+                    int y = c.y;
+                    
+                    Position p0 = {x, y};        
+                    Position p1 = {x + 1, y};    
+                    Position p2 = {x, y + 1};     
+                    Position p3 = {x + 1, y + 1}; 
+
+                    auto estOccup = [&](const Position& p) {
+                        return niveau.isWall(p) || e.positionCaisse.count(p);
+                    };
+
+                    // Si carré détecté
+                    if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
+                        auto estCaisseMalPlacee = [&](const Position& p) {
+                            if (niveau.isWall(p)) return false;
+                            if (!niveau.isGoal(p)) return true; // Caisse pas sur objectif
+                            return false; 
+                        };
+
+                        if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
+                            estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
+                            return true; // Deadlock Carré confirmé
+                        }
+                    }
+                }
+                return false;
+            };
+
                 // Vérification directe du cas initial
                 if (estGagne(etatInitial)) {
                     r.resolu = true; 
@@ -386,8 +417,8 @@ namespace sokoban {
                                 if (dead) continue; 
 
         
-                                if (estBloque(niveau, res.nouvelEtat)) continue;
-
+                                if (estBloqueCarreSeulement(res.nouvelEtat)) continue;
+                                
                                 if (estGagne(res.nouvelEtat)) {
                                     auto fin = std::chrono::steady_clock::now();
                                     r.resolu = true;
