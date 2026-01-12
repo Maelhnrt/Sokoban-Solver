@@ -47,7 +47,7 @@ private:
     Rapport rapportBFS_;
     Rapport rapportAStar_;
     Rapport rapportBackTracking_;
-    Rapport rapportBackTrackingLim_;
+    Rapport rapportIDAStar_;
 
     sf::RectangleShape rectBoutonBFS_;
     sf::Text texteBoutonBFS_;
@@ -58,14 +58,16 @@ private:
     sf::RectangleShape rectBoutonBackTracking_;
     sf::Text texteBoutonBackTracking_;
 
-    sf::RectangleShape rectBoutonBackTrackingLim_;
-    sf::Text texteBoutonBackTrackingLim_;
+    sf::RectangleShape rectBoutonIDAStar_;
+    sf::Text texteBoutonIDAStar_;
 
     std::vector<Direction> solution_;
     bool animationEnCours_;
     int indexSolution_;
     sf::Clock timerAnimation_;
     
+    static void ecrireMessageSolver(Rapport r, sf::RectangleShape &rect, std::string &msg);
+    void cliqueBoutonAlgo(Rapport r, sf::RectangleShape &rect, sf::Vector2f souris);
 public:
     /**
      * Afficher le niveau

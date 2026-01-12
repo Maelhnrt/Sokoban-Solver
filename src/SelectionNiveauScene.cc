@@ -14,14 +14,14 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
     titre.setString("Selection du Niveau");
     titre.setCharacterSize(40);
     titre.setFillColor(sf::Color::White);
-    titre.setPosition(200, 50);
+    titre.setPosition(450, 50);
 
     size_t niveauMax = progression.chargerNiveauMax(); 
 
     //nb de niveaux existants
     size_t nbNiveauxTotal = 15;
     for (size_t i = 0; i < nbNiveauxTotal; ++i) {
-        float x = 100 + (i % 5) * 120;
+        float x = 375 + (i % 5) * 120;
         float y = 200 + (i / 5) * 120;
 
         // Rectangle du bouton
@@ -30,9 +30,13 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
 
         // Si le niveau est verrouillé on  met en gris sinon en bleu
         if (i > niveauMax) {
-            rect.setFillColor(sf::Color(100, 100, 100)); 
+            rect.setFillColor(sf::Color(100, 100, 100));
+            rect.setOutlineColor(sf::Color::White);
+            rect.setOutlineThickness(2); 
         } else {
             rect.setFillColor(sf::Color::Blue);
+            rect.setOutlineColor(sf::Color::White);
+            rect.setOutlineThickness(2);
         }
         boutons.push_back(rect);
 
@@ -49,13 +53,16 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m) : manager(m), pro
     /**
          * Bouton Retour
          */
-        float x = 25;
-        float y = 550;
+        float x = 150;
+        float y = 600;
 
         // Rectangle du bouton
         sf::RectangleShape rect(sf::Vector2f(300, 40));
         rect.setPosition(x, y);
+        rect.setOutlineColor(sf::Color(100, 100, 10));
+        rect.setOutlineThickness(2);
         boutons.push_back(rect);
+        
 
         // texte du bouton
         sf::Text txt;
@@ -90,6 +97,14 @@ void SelectionNiveauScene::gererEvenement(sf::Event& event) {
                     }
                 }
             }
+        }
+    }
+    /**
+     * Si echap est appuyé --> retour au menu
+     */
+    if (event.type == sf::Event::KeyPressed) {
+        if(event.key.code == sf::Keyboard::Escape){
+            manager.changerScene(SceneType::Menu);
         }
     }
     /**
@@ -144,15 +159,6 @@ void SelectionNiveauScene::gererEvenement(sf::Event& event) {
 }
 
 void SelectionNiveauScene::mettreAJour() {
-    /*size_t niveauMax = progression.chargerNiveauMax(); 
-
-    for (size_t i = 0; i < boutons.size() -1; ++i) {
-        if (i > niveauMax) {
-            boutons[i].setFillColor(sf::Color(100, 100, 100)); // Gris si verrouillé
-        } else {
-            boutons[i].setFillColor(sf::Color::Blue); // Bleu si débloqué
-        }
-    }*/
 }
 
 void SelectionNiveauScene::dessiner(sf::RenderWindow& window) {

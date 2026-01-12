@@ -47,7 +47,7 @@ namespace sokoban {
         titre.setString(L"Règles");
         titre.setCharacterSize(60);
         titre.setFillColor(sf::Color::White);
-        titre.setPosition(300, 50);
+        titre.setPosition(525, 50);
         /**
          * Texte Regles
          */
@@ -56,19 +56,20 @@ namespace sokoban {
             { &m_texBox,            L"Poussez les caisses pour les déplacer.\n(Placez-vous derrière et poussez)." },
             { &m_texGoal,           L"Le but est d'amener toutes les caisses\nsur les zones de destination." },
             { &m_texCrate_Goal,     L"Une fois que la caisse est correctement placée\n elle change d'apparence."},
-            { nullptr,              L"Si une caisse est bloquée vous perdez la partie."},
             { nullptr,              L"Vous ne pouvez pas tirer les caisses." },
+            { nullptr,              L"Touche H pour ouvrir le menu des solvers." },
             { nullptr,              L"Touche BACKSPACE pour annuler un coup." },
             { nullptr,              L"Touche ECHAP pour retourner au menu." }
         };
         /**
          * Variables d'emplacement du texte
          */
-        float x_img = 50.f;
-        float x_txt_avec_img = 100.f; // Texte décalé si image
-        float x_txt_sans_img = 50.f;  // Texte au bord si pas d'image
-        float y_start = 130.f;
+        float x_img = 300.f;
+        float x_txt_avec_img = 375.f; // Texte décalé si image
+        float x_txt_sans_img = 300.f;  // Texte au bord si pas d'image
+        float y_start = 150.f;
         float spacing = 50.f; // Espace entre chaque règle
+        float scaleFactor = 1.25f;
 
         for(size_t i = 0; i < data.size(); i++) {
             float y_pos = y_start + (i * spacing);
@@ -76,6 +77,7 @@ namespace sokoban {
             // Gestion de l'image
             if (data[i].texture != nullptr) {
                 sf::Sprite spr;
+                spr.setScale(scaleFactor, scaleFactor);
                 spr.setTexture(*data[i].texture);
 
                 spr.setPosition(x_img, y_pos);
@@ -86,7 +88,7 @@ namespace sokoban {
             sf::Text txt;
             txt.setFont(police);
             txt.setString(data[i].texte);
-            txt.setCharacterSize(18);
+            txt.setCharacterSize(20);
             txt.setFillColor(sf::Color::White);
 
             // Si on a une image, on décale le texte à droite, sinon on le laisse à gauche
@@ -96,53 +98,21 @@ namespace sokoban {
             
             txtRegle.push_back(txt);
         }
-        /**
-         * Bouton Retour
-         */
-        float x = 25;
-        float y = 550;
-
-        // Rectangle du bouton
-        sf::RectangleShape rect(sf::Vector2f(300, 40));
-        rect.setPosition(x, y);
-        boutonRetour = rect;
-
-        // texte du bouton
-        sf::Text txt;
-        txt.setFont(police);
-        txt.setString("Retour au Menu");
-        txt.setCharacterSize(30);
-        txt.setFillColor(sf::Color::Black);
-        // Centrage du texte
-        txt.setPosition(x + 20, y + 5);
-        txtBouton = txt;
     }
 
     void ReglesScene::gererEvenement(sf::Event& event){
-        sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
         /**
-         * Clique sur le bouton
+         * Si un clique est entendu --> Retour au menu
          */
         if (event.type == sf::Event::MouseButtonPressed) {
-            if (event.mouseButton.button == sf::Mouse::Left) {
-                if (boutonRetour.getGlobalBounds().contains(mousePos)) {
-                    std::cout << "Changement de scène vers : Menu\n";
-                    manager.changerScene(SceneType::Menu);
-                }
-            }
+            std::cout << "Changement de scène vers : Menu\n";
+            manager.changerScene(SceneType::Menu);
         }
         /**
-         * Survol du bouton
-         */
-        if (event.type == sf::Event::MouseMoved) {
-            sf::Vector2f mousePos(static_cast<float>(event.mouseMove.x), static_cast<float>(event.mouseMove.y));
-            if (boutonRetour.getGlobalBounds().contains(mousePos)) {
-                boutonRetour.setFillColor(sf::Color::Blue);
-                txtBouton.setFillColor(sf::Color::White);
-            } else {
-                boutonRetour.setFillColor(sf::Color::White);
-                txtBouton.setFillColor(sf::Color::Black);
-            }
+        * Si une touche est appuyé --> retour au menu
+        */
+        if (event.type == sf::Event::KeyPressed) {
+            manager.changerScene(SceneType::Menu);
         }
     }
 
@@ -159,7 +129,13 @@ namespace sokoban {
             window.draw(txt);
         }
         window.draw(titre);
-        window.draw(boutonRetour);
-        window.draw(txtBouton);
+        
+        //Affichage info
+        sf::Text info;
+        info.setFont(police);
+        info.setString("Appuyez sur n'importe quelle touche pour revenir");
+        info.setCharacterSize(15);
+        info.setPosition(100, 630);
+        window.draw(info);
     }
 }

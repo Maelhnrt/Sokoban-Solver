@@ -47,45 +47,58 @@ namespace sokoban {
         rectBoutonAStar_.setSize(sf::Vector2f(200, 50));
         rectBoutonAStar_.setOutlineColor(sf::Color::White);
         rectBoutonAStar_.setOutlineThickness(2);
-        rectBoutonAStar_.setPosition(330, 450); 
+        rectBoutonAStar_.setPosition(330, 470); 
 
         texteBoutonAStar_.setFont(font_);
         texteBoutonAStar_.setString("Voir A*");
         texteBoutonAStar_.setCharacterSize(24);
         texteBoutonAStar_.setFillColor(sf::Color::White);
-        texteBoutonAStar_.setPosition(380, 460); 
+        texteBoutonAStar_.setPosition(380, 480); 
         
+        //bouton BackTracking
+        rectBoutonBackTracking_.setSize(sf::Vector2f(200, 50));
+        rectBoutonBackTracking_.setOutlineColor(sf::Color::White);
+        rectBoutonBackTracking_.setOutlineThickness(2);
+        rectBoutonBackTracking_.setPosition(550, 470); 
+
+        texteBoutonBackTracking_.setFont(font_);
+        texteBoutonBackTracking_.setString("Voir BT");
+        texteBoutonBackTracking_.setCharacterSize(24);
+        texteBoutonBackTracking_.setFillColor(sf::Color::White);
+        texteBoutonBackTracking_.setPosition(560, 480);
+
         //boutons BFS
         rectBoutonBFS_.setSize(sf::Vector2f(200, 50));
         rectBoutonBFS_.setOutlineColor(sf::Color::White);
         rectBoutonBFS_.setOutlineThickness(2);
-        rectBoutonBFS_.setPosition(825, 450); // En bas à droite
+        rectBoutonBFS_.setPosition(770, 470); // En bas à droite
 
         texteBoutonBFS_.setFont(font_);
         texteBoutonBFS_.setString("Voir BFS");
         texteBoutonBFS_.setCharacterSize(24);
         texteBoutonBFS_.setFillColor(sf::Color::White);
-        texteBoutonBFS_.setPosition(875, 460);
+        texteBoutonBFS_.setPosition(780, 480);
         
-        //boutons BackTracking
-        rectBoutonBackTracking_.setSize(sf::Vector2f(250, 50));
-        rectBoutonBackTracking_.setOutlineColor(sf::Color::White);
-        rectBoutonBackTracking_.setOutlineThickness(2);
-        rectBoutonBackTracking_.setPosition(550, 450); 
+        //bouton IDAStar
+        rectBoutonIDAStar_.setSize(sf::Vector2f(200, 50));
+        rectBoutonIDAStar_.setOutlineColor(sf::Color::White);
+        rectBoutonIDAStar_.setOutlineThickness(2);
+        rectBoutonIDAStar_.setPosition(330, 540); 
 
-        texteBoutonBackTracking_.setFont(font_);
-        texteBoutonBackTracking_.setString("Voir BackTracking");
-        texteBoutonBackTracking_.setCharacterSize(24);
-        texteBoutonBackTracking_.setFillColor(sf::Color::White);
-        texteBoutonBackTracking_.setPosition(560, 460);
+        texteBoutonIDAStar_.setFont(font_);
+        texteBoutonIDAStar_.setString("Voir IDA*");
+        texteBoutonIDAStar_.setCharacterSize(24);
+        texteBoutonIDAStar_.setFillColor(sf::Color::White);
+        texteBoutonIDAStar_.setPosition(380, 550);
 
+        //affichage instruction interface solver
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
         texteInstruction_.setString("Echap : Fermer");
-        texteInstruction_.setPosition(360, 510);
+        texteInstruction_.setPosition(360, 600);
+        
     }
-
     void JeuScene::lancerSolver() {
         texteResultat_.setString("Calcul des solutions en cours...");
         showPopup_ = true;
@@ -107,68 +120,30 @@ namespace sokoban {
 
         //Lancer BackTracking
         SolverBackTracking SolverBackTracking;
-        rapportBackTracking_ = SolverBackTracking.resoudreLim(game_->getLevel(), game_->getEtat());
+        rapportBackTracking_ = SolverBackTracking.resoudre(game_->getLevel(), game_->getEtat());
 
+        //Lancer IDAStar
+        SolverIDAStar SolverIDAStar;
+        rapportIDAStar_ = SolverIDAStar.resoudre(game_->getLevel(), game_->getEtat());
 
+        std::map<sf::RectangleShape*, Rapport> tabRectRapport;
+        tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
+        tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
+        tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
+        tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
+
+        /**
+         * Affichage interface des solveurs
+         */
         std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
         texteResultat_.setString(msg);
-        //A*
-        msg += "[ A* ] ";
-        if (rapportAStar_.resolu) {
-            msg += "Succes : " + std::to_string(rapportAStar_.nbActions) + " coups | "
-                + std::to_string(rapportAStar_.noeudsExplores) + " noeuds (" 
-                 + std::to_string(rapportAStar_.tempsExecution).substr(0, 5) + "s)\n";
-            rectBoutonAStar_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
-        } else {
-            msg += "Echec / Trop long\n";
-            rectBoutonAStar_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
+
+        for (auto& [rect, rapport] : tabRectRapport) {
+            ecrireMessageSolver(rapport, *rect, msg);
         }
 
-        msg += "\n";
-
-        // Bfs
-        msg += "[ BFS ] ";
-        if (rapportBFS_.resolu) {
-            msg += "Succes : " + std::to_string(rapportBFS_.nbActions) + " coups | " 
-                + std::to_string(rapportBFS_.noeudsExplores) + " noeuds ("
-                 + std::to_string(rapportBFS_.tempsExecution).substr(0, 5) + "s)\n";
-            rectBoutonBFS_.setFillColor(sf::Color(0, 150, 0));
-        } else {
-            msg += "Echec / Trop long\n";
-            rectBoutonBFS_.setFillColor(sf::Color(150, 0, 0)); 
-        }
-
-        msg += "\n";
-
-        msg += "[ BT ] ";
-        if (rapportBackTracking_.resolu) {
-            msg += "Succes : " + std::to_string(rapportBackTracking_.nbActions) + " coups | "
-                + std::to_string(rapportBackTracking_.noeudsExplores) + " noeuds ("
-                 + std::to_string(rapportBackTracking_.tempsExecution).substr(0, 5) + "s)\n";
-            rectBoutonBackTracking_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
-        } else {
-            msg += "Echec / Trop long\n";
-            rectBoutonBackTracking_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
-        }
         texteResultat_.setString(msg);
-        
-        msg += "\n";
-
-        /*msg += "[ IDA* ] ";
-        if (rapportBackTrackingLim_.resolu) {
-            msg += "Succes : " + std::to_string(rapportBackTrackingLim_.nbActions) + " coups | "
-                + std::to_string(rapportBackTrackingLim_.noeudsExplores) + " noeuds ("
-                 + std::to_string(rapportBackTrackingLim_.tempsExecution).substr(0, 5) + "s)\n";
-            rectBoutonBackTrackingLim_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
-        } else {
-            msg += "Echec / Trop long\n";
-            rectBoutonBackTrackingLim_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
-        }
-
-        texteResultat_.setString(msg);*/
-    
     }
-
     void JeuScene::gererEvenement(sf::Event& event) {
         if (showPopup_) {
             if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape){
@@ -179,38 +154,14 @@ namespace sokoban {
                 sf::Vector2i pixelPos(event.mouseButton.x, event.mouseButton.y);
                 sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
 
+                std::map<sf::RectangleShape*, Rapport> tabRectRapport;
+                tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
+                tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
+                tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
+                tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
 
-                // Clic sur A*
-                if (rectBoutonAStar_.getGlobalBounds().contains(souris)) {
-                    if (rapportAStar_.resolu && rectBoutonAStar_.getGlobalBounds().contains(souris)) {
-                        solution_ = rapportAStar_.chemin;
-                        showPopup_ = false;
-                        animationEnCours_ = true;
-                        indexSolution_ = 0;
-                        timerAnimation_.restart();
-                    }
-                }
-
-                // Clic sur BFS 
-                if (rectBoutonBFS_.getGlobalBounds().contains(souris)) {
-                    if (rapportBFS_.resolu) {
-                        solution_ = rapportBFS_.chemin;
-                        showPopup_ = false;
-                        animationEnCours_ = true;
-                        indexSolution_ = 0;
-                        timerAnimation_.restart();
-                    }
-                }
-
-                // Clic sur Backtracking 
-                if (rectBoutonBackTracking_.getGlobalBounds().contains(souris)) {
-                    if (rapportBackTracking_.resolu) {
-                        solution_ = rapportBackTracking_.chemin;
-                        showPopup_ = false;
-                        animationEnCours_ = true;
-                        indexSolution_ = 0;
-                        timerAnimation_.restart();
-                    }
+                for (auto& [rect, rapport] : tabRectRapport) {
+                    cliqueBoutonAlgo(rapport, *rect, souris);
                 }
             }
             return; 
@@ -289,6 +240,9 @@ namespace sokoban {
 
             window.draw(rectBoutonBackTracking_);
             window.draw(texteBoutonBackTracking_);
+
+            window.draw(rectBoutonIDAStar_);
+            window.draw(texteBoutonIDAStar_);
         }
     }
 
@@ -314,5 +268,45 @@ namespace sokoban {
 
         return true;
     }
-
+    /**
+     * Ecrit dans msg le message a afficher dans l'interface des solveurs à partir du rapport r 
+     * Change la couleur du boutons pour le solveur selon r
+     * Si r est resolu --> vert
+     * Sinon --> rouge
+     * 
+     * @param Rapport r rapport du solveur
+     * @param &rect rectangle du bouton ddu solveur
+     * @param String &msg message a afficher sur l'interface des solveurs
+     */
+    void JeuScene::ecrireMessageSolver(Rapport r, sf::RectangleShape &rect, std::string &msg){
+        msg += "[ " + r.nomAlgo + " ]";
+        if(r.resolu){
+            msg += " Succes : " + std::to_string(r.nbActions) + " coups | "
+            + std::to_string(r.noeudsExplores) + " noeuds ("
+            + std::to_string(r.tempsExecution).substr(0, 5) + "s)\n";
+            rect.setFillColor(sf::Color(0, 150, 0)); //vert si succès
+        }else {
+            msg += "Echec / Trop long\n";
+            rect.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
+        }
+        msg += "\n";
+    }
+    /**
+     * Ajoute l'evenement cliquer sur les boutons des solveurs
+     * 
+     * @param Rapport r rapport du solveur
+     * @param rect rectangle du bouton du solveur
+     * @param souris curseur de la souris 
+     */
+    void JeuScene::cliqueBoutonAlgo(Rapport r, sf::RectangleShape &rect, sf::Vector2f souris){
+        if (rect.getGlobalBounds().contains(souris)) {
+            if (r.resolu && rect.getGlobalBounds().contains(souris)) {
+                solution_ = r.chemin;
+                showPopup_ = false;
+                animationEnCours_ = true;
+                indexSolution_ = 0;
+                timerAnimation_.restart();
+            }
+        }
+    }
 }

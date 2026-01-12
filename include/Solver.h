@@ -63,10 +63,14 @@ namespace sokoban {
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
             Rapport resoudreLim(const Level& niveau, const Etat& etatInitial);
         private:
-
             bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
+    };
 
-            bool backTrackRecLim(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap, int profondeurCurr, int limite);
+    class SolverIDAStar : public Solver {
+        public:
+            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
+        private:
+            bool idaStarRec(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap, int profondeurCurr, int limite);
     };
 }
 

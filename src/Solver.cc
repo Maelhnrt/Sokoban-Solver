@@ -607,7 +607,7 @@ namespace sokoban {
                 DistanceMap dMap = precalculerDistances(niveau);
                 
                 Rapport res;
-                res.nomAlgo = "Backtracking";
+                res.nomAlgo = "BT";
 
                 etatVisite.insert(etatInitial);
 
@@ -641,59 +641,12 @@ namespace sokoban {
 
                 return res;
             }
-            Rapport SolverBackTracking::resoudreLim(const Level& niveau, const Etat& etatInitial){
-                /**
-                 * On initalise les variable pour la fonction recurssive
-                 */
-                auto tStart = std::chrono::high_resolution_clock::now();
-                DistanceMap dMap = precalculerDistances(niveau);
-                Rapport res;
-                res.nomAlgo = "Backtracking";
-                
-                /**
-                 * Boucle limite croissante
-                 */
-                std::map  <Etat, int> etatVisite;
-                std::list<Direction> cheminCurr;
-                for(int i = 0; i < 200; i+= 3){
-                    etatVisite.clear();
-                    cheminCurr.clear();
-                    /**
-                     * Cas où l'algo réussis
-                     */
-                    if(backTrackRecLim(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, i)){
-                        res.resolu = true;
-                        res.nbActions = cheminCurr.size();
-                        for(const auto& dir : cheminCurr){
-                            res.chemin.push_back(dir);
-                        }
-                        auto tEnd = std::chrono::high_resolution_clock::now();
-                        std::chrono::duration<double> diff = tEnd - tStart;
-                        res.tempsExecution = diff.count();
-                        return res;
-                    }
-                }
-                /**
-                 * Cas où l'algo échoue
-                 */
-                res.resolu = false;
-                res.noeudsExplores = 0;
-                res.chemin = {};
-                /**
-                * Arrêt du chrono Récuperation du temps d'execution
-                */
-                auto tEnd = std::chrono::high_resolution_clock::now();
-                std::chrono::duration<double> diff = tEnd - tStart;
-                res.tempsExecution = diff.count();
-
-                return res;
-            }
             /**
              * Appel recurssif de backTracking
              */
             bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
                 noeudExplore++;
-                if(noeudExplore > 200000){
+                if(noeudExplore > 100000){
                     //empêche de boucler à l'infini
                     return false;
                 }
@@ -756,10 +709,63 @@ namespace sokoban {
                 }
                 return false;
             }
+
+
             /**
-             * Appel recurssif du backTracking avec l'optimisation de limite croissante
+             * Principe : 
+             *  BackTracking Limite croissante + heuristique
              */
-            bool SolverBackTracking::backTrackRecLim(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
+             Rapport SolverIDAStar::resoudre(const Level& niveau, const Etat& etatInitial){
+                /**
+                 * On initalise les variable pour la fonction recurssive
+                 */
+                auto tStart = std::chrono::high_resolution_clock::now();
+                DistanceMap dMap = precalculerDistances(niveau);
+                Rapport res;
+                res.nomAlgo = "IDA*";
+                
+                /**
+                 * Boucle limite croissante
+                 */
+                std::map  <Etat, int> etatVisite;
+                std::list<Direction> cheminCurr;
+                for(int i = 0; i < 200; i+= 3){
+                    etatVisite.clear();
+                    cheminCurr.clear();
+                    /**
+                     * Cas où l'algo réussis
+                     */
+                    if(idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, i)){
+                        res.resolu = true;
+                        res.nbActions = cheminCurr.size();
+                        for(const auto& dir : cheminCurr){
+                            res.chemin.push_back(dir);
+                        }
+                        auto tEnd = std::chrono::high_resolution_clock::now();
+                        std::chrono::duration<double> diff = tEnd - tStart;
+                        res.tempsExecution = diff.count();
+                        return res;
+                    }
+                }
+                /**
+                 * Cas où l'algo échoue
+                 */
+                res.resolu = false;
+                res.noeudsExplores = 0;
+                res.chemin = {};
+                /**
+                * Arrêt du chrono Récuperation du temps d'execution
+                */
+                auto tEnd = std::chrono::high_resolution_clock::now();
+                std::chrono::duration<double> diff = tEnd - tStart;
+                res.tempsExecution = diff.count();
+
+                return res;
+            }
+            /**
+             * Appel recurssif du IDAStars
+             */
+            bool SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
                 noeudExplore++;
                 /**
                  * Condition de fin de la récursion
@@ -793,7 +799,7 @@ namespace sokoban {
                 /**
                  * Limite du nombre de noeuds exploré --> Pas de solution trouvée
                  */
-                if(noeudExplore > 300000){
+                if(noeudExplore > 100000){
                     //empêche de boucler à l'infini
                     return false;
                 }
@@ -846,7 +852,7 @@ namespace sokoban {
                     confSuivant.pop();
 
                     cheminCurr.push_back(candidat.dir);
-                    if(backTrackRecLim(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
+                    if(idaStarRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
                         return true;
                     }
                     

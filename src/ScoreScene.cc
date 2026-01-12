@@ -18,7 +18,7 @@ ScoreScene::ScoreScene(ChangementScene& m) : manager(m) {
     titre.setString("TABLEAU DES SCORES");
     titre.setCharacterSize(50);
     titre.setFillColor(sf::Color::Yellow);
-    titre.setPosition(150, 40);
+    titre.setPosition(350, 40);
 
     chargerMeilleursScores();
 }
@@ -47,7 +47,7 @@ void ScoreScene::chargerMeilleursScores() {
         txt.setString(scoreStr);
         txt.setCharacterSize(24);
         txt.setFillColor(sf::Color::White);
-        txt.setPosition(150, 130 + (i * 35));
+        txt.setPosition(500, 130 + (i * 35));
         
         lignesScores.push_back(txt);
         i++;
@@ -71,9 +71,7 @@ void ScoreScene::chargerMeilleursScores() {
 void ScoreScene::gererEvenement(sf::Event& event) {
     // Retour au menu si on appuie sur Echap ou si on clique n'importe où
     if (event.type == sf::Event::KeyPressed) {
-        if (event.key.code == sf::Keyboard::Escape) {
-            manager.changerScene(SceneType::Menu); //
-        }
+        manager.changerScene(SceneType::Menu); //
     }
     
     if (event.type == sf::Event::MouseButtonPressed) {
@@ -99,7 +97,7 @@ void ScoreScene::dessiner(sf::RenderWindow& window) {
     info.setFont(police);
     info.setString("Appuyez sur n'importe quelle touche pour revenir");
     info.setCharacterSize(15);
-    info.setPosition(200, 550);
+    info.setPosition(500, 650);
     window.draw(info);
 }
 

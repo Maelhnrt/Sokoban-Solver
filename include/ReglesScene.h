@@ -20,9 +20,6 @@ class ReglesScene : public Scene {
         sf::Text titre;
 
         std::vector<sf::Text> txtRegle;
-        
-        sf::Text txtBouton;
-        sf::RectangleShape boutonRetour;
 
         /**
          * Texture du jeu
