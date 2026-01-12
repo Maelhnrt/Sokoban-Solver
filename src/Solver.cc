@@ -306,44 +306,40 @@ namespace sokoban {
              */
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override{
                 auto tStart = std::chrono::high_resolution_clock::now();
+
                 std::set<Etat> etatVisite;
-                std::list<Chemin> cheminCurr;
+                std::list<Direction> cheminCurr;
                 Rapport res;
                 res.nomAlgo = "Backtracking";
+
+                etatVisite.insert(etatInitial);
                 /**
                  * Cas où l'algo trouve une solution
                  */
                 if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr)){
-                    /**
-                     * Arrêt du chrono Récuperation du temps d'execution
-                     */
-                    auto tEnd = std::chrono::high_resolution_clock::now();
-                    std::chrono::duration<double> diff = tEnd - tStart;
-
                     res.resolu = true;
                     res.nbActions = cheminCurr.size();
                     res.noeudsExplores = 0;
-                    res.tempsExecution = diff.count();
-                    while(!cheminCurr.empty()){
-                        res.chemin.push_back(cheminCurr.front().dir);
-                        cheminCurr.pop_front();
+                    for(const auto& dir : cheminCurr){
+                        res.chemin.push_back(dir);
                     }
                     /**
                      * Cas où l'algo echoue a trouver une solution (trop de temps ou pas de solution)
                      */
                 }else{
-                    /**
-                     * Arrêt du chrono Récuperation du temps d'execution
-                     */
-                    auto tEnd = std::chrono::high_resolution_clock::now();
-                    std::chrono::duration<double> diff = tEnd - tStart;
-
                     res.resolu = false;
                     res.nbActions = 0;
                     res.noeudsExplores = 0;
-                    res.tempsExecution = diff.count();
+                    
                     res.chemin = {};
                 }
+                /**
+                * Arrêt du chrono Récuperation du temps d'execution
+                */
+                auto tEnd = std::chrono::high_resolution_clock::now();
+                std::chrono::duration<double> diff = tEnd - tStart;
+                res.tempsExecution = diff.count();
+
                 return res;
             }
             /**
@@ -364,19 +360,9 @@ namespace sokoban {
                     }
                 };
                 /**
-                 * Structure interne : 
-                 *  associe un etat à une direction (pour le chemin)
-                 */
-                struct Chemin {
-                    Etat conf;
-                    Direction dir;
-                };
-
-
-                /**
                  * Appel recurssif de backTracking
                  */
-                bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Chemin> &cheminCurr){
+                bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr){
 
                     /**
                      * Condition de fin de la récursion
@@ -402,7 +388,7 @@ namespace sokoban {
                          *  la configuration n'est pas bloquante
                          */
                         if(currMove.valide 
-                        && etatVisite.count(currMove.nouvelEtat) 
+                        && etatVisite.count(currMove.nouvelEtat) == 0
                         && !estBloque(niveau, currMove.nouvelEtat)){
 
                             HeuristiqueConf newConf;
@@ -414,42 +400,28 @@ namespace sokoban {
                         }
                     }
                     /**
-                     * Si au moins une configuration est valide :
-                     *  On appelle recurssivement resoudre rec avec la configuration la plus optimisé
-                     *  on insère cette configuration dans cheminCurr
+                     * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
+                     * 
                      */
-                    if(!confSuivant.empty()){
-                        HeuristiqueConf prochainCoup = confSuivant.top();
-
-                        Chemin newChemin;
-                        newChemin.conf = prochainCoup.conf;
-                        newChemin.dir = prochainCoup.dir;
-                        cheminCurr.push_front(newChemin);
-
-                        backTrackRec(niveau, prochainCoup.conf, etatVisite, cheminCurr);
-                    }else{
-                        /**
-                         * Sinon
-                         *  Si aucune configuration n'est valide depuis cette branche :
-                         *      On supprime la configuration courante du chemin
-                         *      Si le chemin est vide : 
-                         *          On a plus aucune branche a visiter on retourne false DEUXIÈME FIN DE L'ALGO AVEC ECHEC --> PAS DE SOLUTION
-                         *      Sinon :
-                         *          On insère dans etatVisite la configuration courante
-                         *          On appelle recurssivement resoudreRec depuis la configuration précedante
-                         */
-                        Chemin predConf = cheminCurr.front();
-                        etatVisite.insert(predConf.conf);
-                        cheminCurr.pop_front();
+                    while(!confSuivant.empty()){
+                        HeuristiqueConf candidat;
+                        confSuivant.pop();
                         
-                        if(cheminCurr.empty()){
-                            return false;
-                        }else{
-                            Etat nextConf = cheminCurr.front().conf;
-                            backTrackRec(niveau, nextConf, etatVisite, cheminCurr);
+                        if(etatVisite.count(candidat.conf) != 0){
+                            continue;
                         }
+
+                        etatVisite.insert(candidat.conf);
+                        cheminCurr.push_back(confSuivant.top().dir);
+                        
+                        if(backTrackRec(niveau, confSuivant.top().conf, etatVisite, cheminCurr)){
+                            return true;
+                        }
+                        
+                        confSuivant.pop();
+                        cheminCurr.pop_back();
                     }
-                    
+                    return false;
                 }
         };
 }
