@@ -98,8 +98,9 @@ namespace sokoban {
         //A*
         msg += "[ A* ] ";
         if (rapportAStar_.resolu) {
-            msg += "Succes : " + std::to_string(rapportAStar_.nbActions) + " coups (" 
-                 + std::to_string(rapportAStar_.tempsExecution).substr(0, 4) + "s)\n";
+            msg += "Succes : " + std::to_string(rapportAStar_.nbActions) + " coups | "
+                + std::to_string(rapportAStar_.noeudsExplores) + " noeuds (" 
+                 + std::to_string(rapportAStar_.tempsExecution).substr(0, 5) + "s)\n";
             rectBoutonAStar_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
         } else {
             msg += "Echec / Trop long\n";
@@ -113,7 +114,7 @@ namespace sokoban {
         if (rapportBFS_.resolu) {
             msg += "Succes : " + std::to_string(rapportBFS_.nbActions) + " coups | " 
                 + std::to_string(rapportBFS_.noeudsExplores) + " noeuds ("
-                 + std::to_string(rapportBFS_.tempsExecution).substr(0, 4) + "s)\n";
+                 + std::to_string(rapportBFS_.tempsExecution).substr(0, 5) + "s)\n";
             rectBoutonBFS_.setFillColor(sf::Color(0, 150, 0));
         } else {
             msg += "Echec / Trop long\n";
