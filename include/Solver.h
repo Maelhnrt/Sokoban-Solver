@@ -46,6 +46,11 @@ namespace sokoban {
         Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
     };
 
+    class SolverBFS : public Solver {
+    public:
+        Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
+    };
+
 }
 
 #endif

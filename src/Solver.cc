@@ -114,9 +114,7 @@ namespace sokoban {
     }
 
 
-    class SolverBFS : public Solver {
-
-        public:
+ 
 
         /** 
          * Parcorus en Largeur, Fonctionnement : 
@@ -124,7 +122,7 @@ namespace sokoban {
          * 2. mémoire : Utilise un set pour stocker les états déja vus 
          * + Vérifie les blocages avant d'ajouter un état pour optimiser
         */
-            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
+    Rapport SolverBFS::resoudre(const Level& niveau, const Etat& etatInitial)  {
                 auto debut = std::chrono::steady_clock::now();
                 Rapport r;
                 r.nomAlgo = "BFS";
@@ -190,8 +188,8 @@ namespace sokoban {
                     auto fin = std::chrono::steady_clock::now();
                     r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
                     return r;
-                    }
-    };
+                }
+
 
 
 
