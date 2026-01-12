@@ -12,6 +12,48 @@ namespace sokoban {
      /**
       * OUTILS COMMUNS
       */
+
+    using DistanceMap = std::vector<std::vector<int>>;
+
+    DistanceMap precalculerDistances(const Level& niveau) {
+        int w = niveau.getWidth();
+        int h = niveau.getHeight();
+
+        DistanceMap distMap(h, std::vector<int>(w, -1));
+        std::queue<Position> q;
+
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                if (niveau.isGoal({x, y})) {
+                    distMap[y][x] = 0;
+                    q.push({x, y});
+                }
+            }
+        }
+
+        int dx[] = {0, 0, -1, 1};
+        int dy[] = {-1, 1, 0, 0};
+
+        while (!q.empty()) {
+            Position curr = q.front();
+            q.pop();
+
+            int distActuelle = distMap[curr.y][curr.x];
+
+            for (int i = 0; i < 4; ++i) {
+                Position voisin = {curr.x + dx[i], curr.y + dy[i]};
+
+                if (niveau.inBounds(voisin) && !niveau.isWall(voisin)) {
+                    if (distMap[voisin.y][voisin.x] == -1) {
+                        distMap[voisin.y][voisin.x] = distActuelle + 1;
+                        q.push(voisin);
+                    }
+                }
+            }
+        }
+        return distMap;
+    }
+    
     bool Solver::isCornerDeadlock(const Level& niveau, Position p) {
         if (niveau.isGoal(p)) return false;
 
@@ -84,6 +126,27 @@ namespace sokoban {
                 if (d < minD) minD = d;
             }
             total += minD;
+        }
+        return total;
+    }
+
+    int hManhattanWall(const Etat& e, const DistanceMap& dMap) {
+        int total = 0;
+
+        int h = dMap.size();
+        if (h == 0) return 0;
+        int w = dMap[0].size();
+
+        for (const auto& box : e.positionCaisse) {
+            if (box.x < 0 || box.x >= w || box.y < 0 || box.y >= h) {
+                return 100000;
+            }
+
+            int d = dMap[box.y][box.x];
+
+            if (d == -1) return 100000;
+
+            total += d;
         }
         return total;
     }
@@ -237,13 +300,15 @@ namespace sokoban {
             * On commence par créer nos structures pour stocker les structures node
             * et les etats au fur et à mesure qu'on avance
             */
+        DistanceMap dMap = precalculerDistances(niveau);
+        
         std::priority_queue<Node, std::vector<Node>, std::greater<Node>> openSet;
         std::set<Etat> closedSet;
 
         Node n;
         n.etat = etatInitial;
         n.cout_g = 0;
-        n.cout_h = hManhattan(niveau, etatInitial);
+        n.cout_h = hManhattanWall(etatInitial, dMap);
         n.cout_f = n.cout_g + n.cout_h;
 
         openSet.push(n);
@@ -265,6 +330,7 @@ namespace sokoban {
             // Victoire ?
             bool win = true;
             for(auto c : current.etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
+
             if (win) {
                 auto tEnd = std::chrono::high_resolution_clock::now();
                 std::chrono::duration<double> diff = tEnd - tStart;
@@ -284,7 +350,7 @@ namespace sokoban {
                         Node neighbor;
                         neighbor.etat = res.nouvelEtat;
                         neighbor.cout_g = current.cout_g + 1;
-                        neighbor.cout_h = hManhattan(niveau, res.nouvelEtat);
+                        neighbor.cout_h = hManhattanWall(res.nouvelEtat, dMap);
                         neighbor.cout_f = neighbor.cout_g + neighbor.cout_h;
                         neighbor.chemin = current.chemin;
                         neighbor.chemin.push_back(dir);
