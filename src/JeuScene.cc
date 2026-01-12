@@ -70,7 +70,7 @@ namespace sokoban {
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
-        texteInstruction_.setString("Entree : Voir l'animation | Echap : Fermer");
+        texteInstruction_.setString("Echap : Fermer");
         texteInstruction_.setPosition(360, 510);
     }
 
@@ -111,7 +111,8 @@ namespace sokoban {
         // Bfs
         msg += "[ BFS ] ";
         if (rapportBFS_.resolu) {
-            msg += "Succes : " + std::to_string(rapportBFS_.nbActions) + " coups (" 
+            msg += "Succes : " + std::to_string(rapportBFS_.nbActions) + " coups | " 
+                + std::to_string(rapportBFS_.noeudsExplores) + " noeuds ("
                  + std::to_string(rapportBFS_.tempsExecution).substr(0, 4) + "s)\n";
             rectBoutonBFS_.setFillColor(sf::Color(0, 150, 0));
         } else {
