@@ -9,19 +9,26 @@ namespace sokoban {
     struct Etat {
         Position positionJoueur;
         std::set<Position> positionCaisse;
-    };
     
-    inline bool operator<(const Etat& a, const Etat& b) {
-        if (a.positionJoueur.x != b.positionJoueur.x) {
-            return a.positionJoueur.x < b.positionJoueur.x;
-        }
-        
-        if (a.positionJoueur.y != b.positionJoueur.y) {
-            return a.positionJoueur.y < b.positionJoueur.y;
+    
+        bool operator==(const Etat& other) const {
+            return positionJoueur.x == other.positionJoueur.x &&
+                positionJoueur.y == other.positionJoueur.y &&
+                positionCaisse == other.positionCaisse;
         }
 
-        return a.positionCaisse < b.positionCaisse;
-    }
+        bool operator<(const Etat& other) const {
+            if (positionJoueur.x != other.positionJoueur.x) {
+                return positionJoueur.x < other.positionJoueur.x;
+            }
+            
+            if (positionJoueur.y != other.positionJoueur.y) {
+                return positionJoueur.y < other.positionJoueur.y;
+            }
+
+            return positionCaisse < other.positionCaisse;
+        }
+    };
 
 }
 

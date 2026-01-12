@@ -1,4 +1,5 @@
 #include "../include/Solver.h"
+#include "../include/Zobrist.h"
 #include <queue>
 #include <list>
 #include <set>
@@ -7,6 +8,10 @@
 #include <cmath>
 #include <chrono>
 #include <iostream>
+#include <unordered_set>
+#include <unordered_map>
+#include <memory>
+#include <algorithm>
 
 namespace sokoban {
      /**
@@ -15,8 +20,8 @@ namespace sokoban {
     DistanceMap precalculerDistances(const Level& niveau) {
         int w = niveau.getWidth();
         int h = niveau.getHeight();
-
         DistanceMap distMap(h, std::vector<int>(w, -1));
+
         std::queue<Position> q;
 
         for (int y = 0; y < h; ++y) {
@@ -67,10 +72,75 @@ namespace sokoban {
         return (wH && wG) || (wH && wD) || (wB && wG) || (wB && wD);
     }
 
+    bool isWallDeadlock(const Level& niveau, Position p) {
+        if (niveau.isGoal(p)) return false;
+
+        auto isWallSafe = [&](int x, int y) {
+            if (!niveau.inBounds({x, y})) return true;
+            return niveau.isWall({x, y});
+        };
+
+        auto scanDirection = [&](int dx, int dy, int wallDx, int wallDy) {
+            int cx = p.x + dx;
+            int cy = p.y + dy;
+
+            while (!isWallSafe(cx, cy)) {
+                if (niveau.isGoal({cx, cy})) return true;
+
+                if (!isWallSafe(cx + wallDx, cy + wallDy)) return true;
+
+                cx += dx;
+                cy += dy;
+            }
+
+            return false;
+        };
+
+        bool murHaut = isWallSafe(p.x, p.y - 1);
+        bool murBas = isWallSafe(p.x, p.y + 1);
+
+        if (murHaut || murBas) {
+            int wY = murHaut ? -1 : 1;
+
+            bool issueGauche = scanDirection(-1, 0, 0, wY);
+            bool issueDroite = scanDirection(1, 0, 0, wY);
+
+            if (!issueDroite && !issueGauche) return true;
+        }
+
+        bool murGauche = isWallSafe(p.x - 1, p.y);
+        bool murDroite = isWallSafe(p.x + 1, p.y);
+
+        if (murGauche || murDroite) {
+            int wX = murGauche ? -1 : 1;
+
+            bool issueHaut = scanDirection(0, -1, wX, 0);
+            bool issueBas = scanDirection(0, 1, wX, 0);
+
+            if (!issueBas && !issueHaut) return true;
+        }
+
+        return false;
+    }
+
     bool Solver::estBloque(const Level& niveau, const Etat& e) {
         for (const auto& c : e.positionCaisse) {
             if (isCornerDeadlock(niveau, c)) return true;
+
+            if (isWallDeadlock(niveau, c)) return true;
         }
+
+        auto estOccup = [&](const Position& p) {
+            return niveau.isWall(p) || e.positionCaisse.count(p);
+        };
+
+        auto estCaisseMalPlacee = [&](const Position& p) {
+            if (!niveau.inBounds(p) || niveau.isWall(p)) return false;
+            
+            if (!niveau.isGoal(p)) return true; 
+            
+            return false; 
+        };
 
         // Vérification des carrés de caisses 2x2
         for (const auto& c : e.positionCaisse) {
@@ -82,19 +152,7 @@ namespace sokoban {
             Position p2 = {x, y + 1};     
             Position p3 = {x + 1, y + 1}; 
 
-            auto estOccup = [&](const Position& p) {
-                return niveau.isWall(p) || e.positionCaisse.count(p);
-            };
-
             if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
-                
-                auto estCaisseMalPlacee = [&](const Position& p) {
-                    if (niveau.isWall(p)) return false;
-                    
-                    if (!niveau.isGoal(p)) return true; 
-                    
-                    return false; 
-                };
 
                 if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
                     estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
@@ -135,9 +193,20 @@ namespace sokoban {
         int cout_f; // f = g + h
         std::vector<Direction> chemin;
 
+        std::shared_ptr<Node> parent;
+        Direction actionDepuisParent;
+
         // comparaison cout f
         bool operator>(const Node& other) const {
             return cout_f > other.cout_f;
+        }
+    };
+
+    using NodePtr = std::shared_ptr<Node>;
+
+    struct CompareNodePtr {
+        bool operator()(const NodePtr& a, const NodePtr& b) const {
+            return a->cout_f > b->cout_f;
         }
     };
 
@@ -184,6 +253,7 @@ namespace sokoban {
     struct MoveResult {
         bool valide;
         Etat nouvelEtat;
+        bool aPousse;
         int cout;
     };
 
@@ -192,6 +262,7 @@ namespace sokoban {
      */
     static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
         int dx = 0, dy = 0;
+        int pDx = 0, pDy = 0;
         switch (dir) {
             case Direction::Haut: dy = -1; break;
             case Direction::Bas: dy = 1; break;
@@ -199,34 +270,50 @@ namespace sokoban {
             case Direction::Droite: dx = 1; break;
         }
 
-        Position posJoueur = courant.positionJoueur;
-        Position nextPos = {posJoueur.x + dx, posJoueur.y + dy};
-        
-        if (!niveau.inBounds(nextPos)) return {false, courant, 0};
-        if (niveau.isWall(nextPos)) return {false, courant, 0};
+        Etat etat = courant;
+        int coutTotal = 0;
+        bool mouvementFait = false;
+        bool aPousse = false;
 
-        bool estCaisse = (courant.positionCaisse.count(nextPos) > 0);
+        while (true) {
+            Position posJoueur = etat.positionJoueur;
+            Position nextPos = {posJoueur.x + dx, posJoueur.y + dy};
 
-        if (!estCaisse) {
-            Etat futur = courant;
-            futur.positionJoueur = nextPos;
-            return {true, futur, 1};
-        } else {
-            Position behindBox = {nextPos.x + dx, nextPos.y + dy};
-            if (!niveau.inBounds(behindBox)) return {false, courant, 0};
-            if (niveau.isWall(behindBox)) return {false, courant, 0};
-            if (courant.positionCaisse.count(behindBox) > 0) return {false, courant, 0};
+            if (!niveau.inBounds(nextPos) || niveau.isWall(nextPos)) {
+                return {mouvementFait, etat, aPousse, coutTotal};
+            }
 
-            Etat futur = courant;
+            if (etat.positionCaisse.count(nextPos) > 0) {
+                Position behindBox = {nextPos.x + dx, nextPos.y + dy};
 
-            futur.positionCaisse.erase(nextPos);
-            futur.positionCaisse.insert(behindBox);
-            futur.positionJoueur = nextPos;
+                if (!niveau.inBounds(behindBox) || niveau.isWall(behindBox) || etat.positionCaisse.count(behindBox) > 0) {
+                    return {mouvementFait, etat, false, coutTotal};
+                }
 
-            return {true, futur, 1};
+                etat.positionCaisse.erase(nextPos);
+                etat.positionCaisse.insert(behindBox);
+                etat.positionJoueur = nextPos;
+
+                return {true, etat, true, coutTotal + 1};
+            }
+
+            etat.positionJoueur = nextPos;
+            coutTotal++;
+            mouvementFait = true;
+
+            if (niveau.isGoal(nextPos)) break;
+
+            Position perp1 = {nextPos.x + pDx, nextPos.y + pDy};
+            Position perp2 = {nextPos.x - pDx, nextPos.y - pDy};
+
+            bool choix1 = niveau.inBounds(perp1) && !niveau.isWall(perp1);
+            bool choix2 = niveau.inBounds(perp2) && !niveau.isWall(perp2);
+
+            if (choix1 || choix2) break;
         }
-    }
 
+        return {true, etat, false, coutTotal};
+    }
 
  
 
@@ -332,8 +419,29 @@ namespace sokoban {
 
 
 
+    static Zobrist g_zobrist;
+
+    struct EtatHash {
+        std::size_t operator()(const Etat& e) const {
+            return g_zobrist.hash(e);
+        }
+    };
+
+    int hManhattanWallPtr(const Etat& e, const DistanceMap& dMap) {
+        int h_boxes = hManhattanWall(e, dMap);
+
+        int min_dist_player = 1000;
+        for (const auto& c : e.positionCaisse) {
+            int d = std::abs(e.positionJoueur.x - c.x) + std::abs(e.positionJoueur.y - c.y);
+            if (d < min_dist_player) min_dist_player = d;
+        }
+
+        return h_boxes + min_dist_player;
+    }
+
     Rapport SolverAStar::resoudre(const Level& niveau, const Etat& etatInitial) {
         auto tStart = std::chrono::high_resolution_clock::now();
+        g_zobrist.init(niveau.getWidth(), niveau.getHeight());
 
         /**
          * Vérification de solvabilité rapide
@@ -350,58 +458,79 @@ namespace sokoban {
             */
         DistanceMap dMap = precalculerDistances(niveau);
         
-        std::priority_queue<Node, std::vector<Node>, std::greater<Node>> openSet;
-        std::set<Etat> closedSet;
+        std::priority_queue<NodePtr, std::vector<NodePtr>, CompareNodePtr> openSet;
+        std::unordered_map<Etat, int, EtatHash> dist_g;
 
-        Node n;
-        n.etat = etatInitial;
-        n.cout_g = 0;
-        n.cout_h = hManhattanWall(etatInitial, dMap);
-        n.cout_f = n.cout_g + n.cout_h;
+        const int COUT_MARCHE = 1;
+        const int COUT_POUSSEE = 1;
+
+        NodePtr n = std::make_shared<Node>();
+        n->etat = etatInitial;
+        n->cout_g = 0;
+        n->cout_h = hManhattanWallPtr(etatInitial, dMap) * COUT_POUSSEE;
+        n->cout_f = n->cout_g + n->cout_h;
+        n->parent = nullptr;
 
         openSet.push(n);
-        closedSet.insert(etatInitial);
+        dist_g[etatInitial] = 0;
 
         int explored = 0;
-        int maxNodes = 200000;
+        int maxNodes = 1000000;
+        Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
 
         while(!openSet.empty()) {
-            Node current = openSet.top();
+            NodePtr current = openSet.top();
             openSet.pop();
+
+            if (dist_g.count(current->etat) && dist_g[current->etat] < current->cout_g) {
+                continue;
+            }
+
             explored++;
 
             if (explored > maxNodes){
                 return {"A*", false, 0, explored, 0.0, {}};
-                break;
             } 
 
             // Victoire ?
             bool win = true;
-            for(auto c : current.etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
+            for(auto c : current->etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
 
             if (win) {
+                std::vector<Direction> cheminFinal;
+                NodePtr temp = current;
+                while (temp->parent != nullptr) {
+                    cheminFinal.push_back(temp->actionDepuisParent);
+                    temp = temp->parent;
+                }
+
+                std::reverse(cheminFinal.begin(), cheminFinal.end());
+
                 auto tEnd = std::chrono::high_resolution_clock::now();
                 std::chrono::duration<double> diff = tEnd - tStart;
-                return {"A*", true, (int)current.chemin.size(), explored, diff.count(), current.chemin};
-                break;
+                return {"A*", true, (int)cheminFinal.size(), explored, diff.count(), cheminFinal};
             }
 
-            Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
             for (auto dir : dirs) {
-                MoveResult res = simulerMouvement(niveau, current.etat, dir);
+                MoveResult res = simulerMouvement(niveau, current->etat, dir);
                 if (res.valide) {
                     if (estBloque(niveau, res.nouvelEtat)) continue;
 
-                    if (closedSet.find(res.nouvelEtat) == closedSet.end()) {
-                        closedSet.insert(res.nouvelEtat);
+                    int cout_action = res.aPousse ? COUT_POUSSEE : COUT_MARCHE;
+                    int nouveau_g = current->cout_g + cout_action;
 
-                        Node neighbor;
-                        neighbor.etat = res.nouvelEtat;
-                        neighbor.cout_g = current.cout_g + 1;
-                        neighbor.cout_h = hManhattanWall(res.nouvelEtat, dMap);
-                        neighbor.cout_f = neighbor.cout_g + neighbor.cout_h;
-                        neighbor.chemin = current.chemin;
-                        neighbor.chemin.push_back(dir);
+                    if (dist_g.find(res.nouvelEtat) == dist_g.end() ||
+                        nouveau_g < dist_g[res.nouvelEtat]) {
+                        
+                        dist_g[res.nouvelEtat] = nouveau_g;
+
+                        NodePtr neighbor = std::make_shared<Node>();
+                        neighbor->etat = res.nouvelEtat;
+                        neighbor->cout_g = nouveau_g;
+                        neighbor->cout_h = hManhattanWallPtr(res.nouvelEtat, dMap) * COUT_POUSSEE;
+                        neighbor->cout_f = neighbor->cout_g + neighbor->cout_h;
+                        neighbor->parent = current;
+                        neighbor->actionDepuisParent = dir;
 
                         openSet.push(neighbor);
                     }
@@ -492,7 +621,7 @@ namespace sokoban {
                  */
             bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
                 noeudExplore++;
-                if(noeudExplore > 1000000){
+                if(noeudExplore > 200000){
                     //empêche de boucler à l'infini
                     return false;
                 }
