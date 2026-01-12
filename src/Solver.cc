@@ -32,25 +32,35 @@ namespace sokoban {
         for (const auto& c : e.positionCaisse) {
             if (isCornerDeadlock(niveau, c)) return true;
         }
-        //Vérification des carrés de caisses (2x2)
+
+        // Vérification des carrés de caisses 2x2
         for (const auto& c : e.positionCaisse) {
             int x = c.x;
             int y = c.y;
+            
+            Position p0 = {x, y};        
+            Position p1 = {x + 1, y};    
+            Position p2 = {x, y + 1};     
+            Position p3 = {x + 1, y + 1}; 
 
-            auto estOccup = [&](int xx, int yy) {
-                Position p = {xx, yy};
+            auto estOccup = [&](const Position& p) {
                 return niveau.isWall(p) || e.positionCaisse.count(p);
             };
 
-            if (estOccup(x + 1, y) && estOccup(x, y + 1) && estOccup(x + 1, y + 1)) {
+            if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
                 
-                // Si c'est un carré perdu Sauf si ce sont 4 objectifs 
-                bool tousSurObjectif = niveau.isGoal({x, y}) && 
-                                       niveau.isGoal({x + 1, y}) &&
-                                       niveau.isGoal({x, y + 1}) && 
-                                       niveau.isGoal({x + 1, y + 1});
-                                       
-                if (!tousSurObjectif) return true; 
+                auto estCaisseMalPlacee = [&](const Position& p) {
+                    if (niveau.isWall(p)) return false;
+                    
+                    if (!niveau.isGoal(p)) return true; 
+                    
+                    return false; 
+                };
+
+                if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
+                    estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
+                    return true;
+                }
             }
         }
         return false;
