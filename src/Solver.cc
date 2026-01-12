@@ -129,6 +129,8 @@ namespace sokoban {
                 r.resolu = false;
                 r.noeudsExplores = 0;
 
+                int maxNodes = 500000;
+
                 // structures de recherche
                 std::queue<Node> file;
                 std::set<Etat> visites;
@@ -143,7 +145,12 @@ namespace sokoban {
 
                 // Boucle principale BFS
                 while (!file.empty()) {
-                    Node actuel = file.front();
+                    if (r.noeudsExplores > maxNodes) {
+                        auto fin = std::chrono::steady_clock::now();
+                        r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+                        return r; 
+                    }
+                            Node actuel = file.front();
                     file.pop();
                     r.noeudsExplores++;
 

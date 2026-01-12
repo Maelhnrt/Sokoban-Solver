@@ -43,6 +43,16 @@ private:
     sf::Text texteResultat_;
     sf::Text texteInstruction_;
 
+    //Ajout  boutons
+    Rapport rapportBFS_;
+    Rapport rapportAStar_;
+
+    sf::RectangleShape rectBoutonBFS_;
+    sf::Text texteBoutonBFS_;
+
+    sf::RectangleShape rectBoutonAStar_;
+    sf::Text texteBoutonAStar_;
+
     std::vector<Direction> solution_;
     bool animationEnCours_;
     int indexSolution_;

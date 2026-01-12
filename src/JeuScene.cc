@@ -32,71 +32,133 @@ namespace sokoban {
             std::cerr << "ERREUR : Impossible de charger une police !" << std::endl;
         }
 
-        fondPopup_.setSize(sf::Vector2f(600, 300));
+        fondPopup_.setSize(sf::Vector2f(700, 400));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
         fondPopup_.setOutlineColor(sf::Color::White);
         fondPopup_.setOutlineThickness(2);
-        fondPopup_.setPosition(340, 200); // changer si nécessaire
+        fondPopup_.setPosition(290, 160); // changer si nécessaire
 
         texteResultat_.setFont(font_);
         texteResultat_.setCharacterSize(24);
         texteResultat_.setFillColor(sf::Color::White);
         texteResultat_.setPosition(360, 220);
 
+        // Boutons A*
+        rectBoutonAStar_.setSize(sf::Vector2f(200, 50));
+        rectBoutonAStar_.setOutlineColor(sf::Color::White);
+        rectBoutonAStar_.setOutlineThickness(2);
+        rectBoutonAStar_.setPosition(330, 450); 
+
+        texteBoutonAStar_.setFont(font_);
+        texteBoutonAStar_.setString("Voir A*");
+        texteBoutonAStar_.setCharacterSize(24);
+        texteBoutonAStar_.setFillColor(sf::Color::White);
+        texteBoutonAStar_.setPosition(380, 460); 
+        
+        //boutons BFS
+        rectBoutonBFS_.setSize(sf::Vector2f(200, 50));
+        rectBoutonBFS_.setOutlineColor(sf::Color::White);
+        rectBoutonBFS_.setOutlineThickness(2);
+        rectBoutonBFS_.setPosition(650, 450); // En bas à droite
+
+        texteBoutonBFS_.setFont(font_);
+        texteBoutonBFS_.setString("Voir BFS");
+        texteBoutonBFS_.setCharacterSize(24);
+        texteBoutonBFS_.setFillColor(sf::Color::White);
+        texteBoutonBFS_.setPosition(700, 460);
+
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
         texteInstruction_.setString("Entree : Voir l'animation | Echap : Fermer");
-        texteInstruction_.setPosition(360, 450);
+        texteInstruction_.setPosition(360, 510);
     }
 
     void JeuScene::lancerSolver() {
-        texteResultat_.setString("Calcul en cours...");
+        texteResultat_.setString("Calcul des solutions en cours...");
         showPopup_ = true;
 
+        // On force l'affichage du message d'attente immédiatement
         if (gfx_.getWindow()) {
             gfx_.getWindow()->draw(fondPopup_);
             gfx_.getWindow()->draw(texteResultat_);
             gfx_.getWindow()->display();
         }
+        
+        //Lancer BFS
+        SolverBFS solverBFS;
+        rapportBFS_ = solverBFS.resoudre(game_->getLevel(), game_->getEtat());
 
-        SolverAStar solver;
-        Rapport r = solver.resoudre(game_->getLevel(), game_->getEtat());
+        //Lancer A*
+        SolverAStar solverAStar;
+        rapportAStar_ = solverAStar.resoudre(game_->getLevel(), game_->getEtat());
 
-        std::string msg;
-        if (r.resolu) {
-            msg += "SOLUTION TROUVEE !\n\n";
-            msg += "Algorithme : A*\n";
-            msg += "Temps : " + std::to_string(r.tempsExecution).substr(0, 5) + " s\n";
-            msg += "Noeuds explores : " + std::to_string(r.noeudsExplores) + "\n";
-            msg += "Nombre de pas : " + std::to_string(r.nbActions);
+        std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
 
-            solution_ = r.chemin;
+        //A*
+        msg += "[ A* ] ";
+        if (rapportAStar_.resolu) {
+            msg += "Succes : " + std::to_string(rapportAStar_.nbActions) + " coups (" 
+                 + std::to_string(rapportAStar_.tempsExecution).substr(0, 4) + "s)\n";
+            rectBoutonAStar_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
         } else {
-            msg += "ECHEC DU SOLVER\n\n";
-            msg += "Trop complexe ou pas de solution.";
-            solution_.clear();
+            msg += "Echec / Trop long\n";
+            rectBoutonAStar_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
+        }
+
+        msg += "\n";
+
+        // Bfs
+        msg += "[ BFS ] ";
+        if (rapportBFS_.resolu) {
+            msg += "Succes : " + std::to_string(rapportBFS_.nbActions) + " coups (" 
+                 + std::to_string(rapportBFS_.tempsExecution).substr(0, 4) + "s)\n";
+            rectBoutonBFS_.setFillColor(sf::Color(0, 150, 0));
+        } else {
+            msg += "Echec / Trop long\n";
+            rectBoutonBFS_.setFillColor(sf::Color(150, 0, 0)); 
         }
 
         texteResultat_.setString(msg);
+        
+    
     }
 
     void JeuScene::gererEvenement(sf::Event& event) {
         if (showPopup_) {
-            if (event.type == sf::Event::KeyPressed) {
-                if (event.key.code == sf::Keyboard::Escape) {
+            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape){
                     showPopup_ = false;
                 }
 
-                if (event.key.code == sf::Keyboard::Enter && !solution_.empty()) {
-                    showPopup_ = false;
-                    animationEnCours_ = true;
-                    indexSolution_ = 0;
-                    timerAnimation_.restart();
+                if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+                    sf::Vector2i pixelPos(event.mouseButton.x, event.mouseButton.y);
+                    sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
+
+
+                // Clic sur A*
+                if (rectBoutonAStar_.getGlobalBounds().contains(souris)) {
+                    if (rapportAStar_.resolu && rectBoutonAStar_.getGlobalBounds().contains(souris)) {
+                        solution_ = rapportAStar_.chemin;
+                        showPopup_ = false;
+                        animationEnCours_ = true;
+                        indexSolution_ = 0;
+                        timerAnimation_.restart();
+                    }
+                }
+
+                // Clic sur BFS 
+               if (rectBoutonBFS_.getGlobalBounds().contains(souris)) {
+                    if (rapportBFS_.resolu) {
+                        solution_ = rapportBFS_.chemin;
+                        showPopup_ = false;
+                        animationEnCours_ = true;
+                        indexSolution_ = 0;
+                        timerAnimation_.restart();
                 }
             }
-            return;
-        }
+            }
+            return; 
+    }
 
         if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::H) {
             lancerSolver();
@@ -120,6 +182,8 @@ namespace sokoban {
                 break;
         }
     }
+    
+    
 
     void JeuScene::mettreAJour() {
         if (!game_) return;
@@ -160,6 +224,12 @@ namespace sokoban {
             window.draw(fondPopup_);
             window.draw(texteResultat_);
             window.draw(texteInstruction_);
+
+            window.draw(rectBoutonAStar_);
+            window.draw(texteBoutonAStar_);
+
+            window.draw(rectBoutonBFS_);
+            window.draw(texteBoutonBFS_);
         }
     }
 
