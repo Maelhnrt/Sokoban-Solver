@@ -30,26 +30,32 @@ namespace sokoban {
     }
 
     bool Level::isWall(Position p) const {
+        if (!inBounds(p)) return true;
         return walls_[static_cast<std::size_t>(index(p))];
     }
 
     bool Level::isGoal(Position p) const {
+        if (!inBounds(p)) return false;
         return goals_[static_cast<std::size_t>(index(p))];
     }
 
     bool Level::isFloor(Position p) const {
+        if (!inBounds(p)) return false;
         return floor_[static_cast<std::size_t>(index(p))];
     }
 
     void Level::setWall(Position p, bool value) {
+        if (!inBounds(p)) return;
         walls_[static_cast<std::size_t>(index(p))] = value;
     }
 
     void Level::setGoal(Position p, bool value) {
+        if (!inBounds(p)) return;
         goals_[static_cast<std::size_t>(index(p))] = value;
     }
 
     void Level::setFloor(Position p, bool value) {
+        if (!inBounds(p)) return;
         floor_[static_cast<std::size_t>(index(p))] = value;
     }
 

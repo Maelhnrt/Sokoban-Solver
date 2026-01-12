@@ -109,7 +109,7 @@ namespace sokoban {
     void AffichageGraphique::afficherPlateau(const Etat& courant, const Level& plateau) {
         if (!m_window) return;
 
-        m_window->clear(sf::Color::Black);
+        //m_window->clear(sf::Color::Black);
 
         sf::Vector2u winSize = m_window->getSize();
         float winW = static_cast<float>(winSize.x);
@@ -162,7 +162,7 @@ namespace sokoban {
         bool surObjectif = (posObjectif.count(pj) > 0);
         dessinerAjuste(surObjectif ? m_sprPlayerGoal : m_sprPlayer, pj);
 
-        m_window->display();
+        //m_window->display();
     }
 
     void AffichageGraphique::afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler) {

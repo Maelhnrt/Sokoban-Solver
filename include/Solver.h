@@ -21,23 +21,30 @@ namespace sokoban {
     };
 
 
-class Solver {
-public:
-    virtual ~Solver() = default; // destructeur 
+    class Solver {
+    public:
+        virtual ~Solver() = default; // destructeur 
 
-    /**
-     * Tente de résoudre le niveau donné
-     * @return un vecteur de directions à prendre Ou un vecteur vide si aucune solution
-     */
-    virtual Rapport resoudre(const Level& niveau, const Etat& etatInitial) = 0;
-
-    protected:
         /**
-         * pour tous
-         */
-        bool estBloque(const Level& niveau, const Etat& e);
-        bool isCornerDeadlock(const Level& niveau, Position p);
-};
+        * Tente de résoudre le niveau donné
+        * @return un vecteur de directions à prendre Ou un vecteur vide si aucune solution
+        */
+        virtual Rapport resoudre(const Level& niveau, const Etat& etatInitial) = 0;
+        
+
+        protected:
+            /**
+            * pour tous
+            */
+            bool estBloque(const Level& niveau, const Etat& e);
+            bool isCornerDeadlock(const Level& niveau, Position p);
+    };
+
+    
+    class SolverAStar : public Solver {
+    public:
+        Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
+    };
 
 }
 

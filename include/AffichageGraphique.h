@@ -54,6 +54,11 @@ namespace sokoban {
         void setWindow(sf::RenderWindow* window);
 
         /**
+         * Retourne la fenêtre
+         */
+        sf::RenderWindow* getWindow() const { return m_window; }
+
+        /**
          * (Optionnel) Permet de changer la taille d'une case
          *
          * @param tileSize taille en pixels d'une case

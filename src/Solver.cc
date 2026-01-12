@@ -2,6 +2,7 @@
 #include <queue>
 #include <list>
 #include <set>
+#include <vector>
 #include <map>
 #include <cmath>
 #include <chrono>
@@ -13,10 +14,17 @@ namespace sokoban {
       */
     bool Solver::isCornerDeadlock(const Level& niveau, Position p) {
         if (niveau.isGoal(p)) return false;
-        bool wH = niveau.isWall({p.x, p.y - 1});
-        bool wB = niveau.isWall({p.x, p.y + 1});
-        bool wG = niveau.isWall({p.x - 1, p.y});
-        bool wD = niveau.isWall({p.x + 1, p.y});
+
+        auto checkWall = [&](int x, int y) {
+            Position v = {x, y};
+            if (!niveau.inBounds(v)) return true;
+            return niveau.isWall(v);
+        };
+
+        bool wH = checkWall(p.x, p.y - 1);
+        bool wB = checkWall(p.x, p.y + 1);
+        bool wG = checkWall(p.x - 1, p.y);
+        bool wD = checkWall(p.x + 1, p.y);
         return (wH && wG) || (wH && wD) || (wB && wG) || (wB && wD);
     }
 
@@ -68,7 +76,7 @@ namespace sokoban {
     /**
      * Permet de simuler un mouvement pour acquérir l'etat suivant
      */
-    MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
+    static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
         int dx = 0, dy = 0;
         switch (dir) {
             case Direction::Haut: dy = -1; break;
@@ -80,21 +88,22 @@ namespace sokoban {
         Position posJoueur = courant.positionJoueur;
         Position nextPos = {posJoueur.x + dx, posJoueur.y + dy};
         
-        if (!niveau.inBounds(nextPos) || niveau.isWall(nextPos)) {
-            return {false, courant, 0};
-        }
+        if (!niveau.inBounds(nextPos)) return {false, courant, 0};
+        if (niveau.isWall(nextPos)) return {false, courant, 0};
 
-        Etat futur = courant;
         bool estCaisse = (courant.positionCaisse.count(nextPos) > 0);
 
         if (!estCaisse) {
+            Etat futur = courant;
             futur.positionJoueur = nextPos;
             return {true, futur, 1};
         } else {
             Position behindBox = {nextPos.x + dx, nextPos.y + dy};
-            
-            if (!niveau.inBounds(behindBox) || niveau.isWall(behindBox)) return {false, courant, 0};
+            if (!niveau.inBounds(behindBox)) return {false, courant, 0};
+            if (niveau.isWall(behindBox)) return {false, courant, 0};
             if (courant.positionCaisse.count(behindBox) > 0) return {false, courant, 0};
+
+            Etat futur = courant;
 
             futur.positionCaisse.erase(nextPos);
             futur.positionCaisse.insert(behindBox);
@@ -186,75 +195,82 @@ namespace sokoban {
 
 
 
-    class SolverAStar : public Solver {
-        public:
-            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override {
-                auto tStart = std::chrono::high_resolution_clock::now();
+    Rapport SolverAStar::resoudre(const Level& niveau, const Etat& etatInitial) {
+        auto tStart = std::chrono::high_resolution_clock::now();
 
-                /**
-                 * On commence par créer nos structures pour stocker les structures node
-                 * et les etats au fur et à mesure qu'on avance
-                 */
-                std::priority_queue<Node, std::vector<Node>, std::greater<Node>> openSet;
-                std::set<Etat> closedSet;
+        /**
+         * Vérification de solvabilité rapide
+         */
+        if (estBloque(niveau, etatInitial)) {
+            auto tEnd = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<double> diff = tEnd - tStart;
+            return {"A* (Impossible)", false, 0, 0, diff.count(), {}};
+        }
 
-                Node n;
-                n.etat = etatInitial;
-                n.cout_g = 0;
-                n.cout_h = hManhattan(niveau, etatInitial);
-                n.cout_f = n.cout_g + n.cout_h;
+        /**
+            * On commence par créer nos structures pour stocker les structures node
+            * et les etats au fur et à mesure qu'on avance
+            */
+        std::priority_queue<Node, std::vector<Node>, std::greater<Node>> openSet;
+        std::set<Etat> closedSet;
 
-                openSet.push(n);
-                closedSet.insert(etatInitial);
+        Node n;
+        n.etat = etatInitial;
+        n.cout_g = 0;
+        n.cout_h = hManhattan(niveau, etatInitial);
+        n.cout_f = n.cout_g + n.cout_h;
 
-                int explored = 0;
-                int maxNodes = 200000;
+        openSet.push(n);
+        closedSet.insert(etatInitial);
 
-                while(true) {
-                    Node current = openSet.top();
-                    openSet.pop();
-                    explored++;
+        int explored = 0;
+        int maxNodes = 200000;
 
-                    if (explored > maxNodes){
-                        return {"A*", false, 0, explored, 0.0, {}};
-                        break;
-                    } 
+        while(!openSet.empty()) {
+            Node current = openSet.top();
+            openSet.pop();
+            explored++;
 
-                    // Victoire ?
-                    bool win = true;
-                    for(auto c : current.etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
-                    if (win) {
-                        auto tEnd = std::chrono::high_resolution_clock::now();
-                        std::chrono::duration<double> diff = tEnd - tStart;
-                        return {"A*", true, (int)current.chemin.size(), explored, diff.count(), current.chemin};
-                        break;
-                    }
+            if (explored > maxNodes){
+                return {"A*", false, 0, explored, 0.0, {}};
+                break;
+            } 
 
-                    Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
-                    for (auto dir : dirs) {
-                        MoveResult res = simulerMouvement(niveau, current.etat, dir);
-                        if (res.valide) {
-                            if (estBloque(niveau, res.nouvelEtat)) continue;
+            // Victoire ?
+            bool win = true;
+            for(auto c : current.etat.positionCaisse) if (!niveau.isGoal(c)) win = false;
+            if (win) {
+                auto tEnd = std::chrono::high_resolution_clock::now();
+                std::chrono::duration<double> diff = tEnd - tStart;
+                return {"A*", true, (int)current.chemin.size(), explored, diff.count(), current.chemin};
+                break;
+            }
 
-                            if (closedSet.find(res.nouvelEtat) == closedSet.end()) {
-                                closedSet.insert(res.nouvelEtat);
+            Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+            for (auto dir : dirs) {
+                MoveResult res = simulerMouvement(niveau, current.etat, dir);
+                if (res.valide) {
+                    if (estBloque(niveau, res.nouvelEtat)) continue;
 
-                                Node neighbor;
-                                neighbor.etat = res.nouvelEtat;
-                                neighbor.cout_g = current.cout_g + 1;
-                                neighbor.cout_h = hManhattan(niveau, res.nouvelEtat);
-                                neighbor.cout_f = neighbor.cout_g + neighbor.cout_h;
-                                neighbor.chemin = current.chemin;
-                                neighbor.chemin.push_back(dir);
+                    if (closedSet.find(res.nouvelEtat) == closedSet.end()) {
+                        closedSet.insert(res.nouvelEtat);
 
-                                openSet.push(neighbor);
-                            }
-                        }
+                        Node neighbor;
+                        neighbor.etat = res.nouvelEtat;
+                        neighbor.cout_g = current.cout_g + 1;
+                        neighbor.cout_h = hManhattan(niveau, res.nouvelEtat);
+                        neighbor.cout_f = neighbor.cout_g + neighbor.cout_h;
+                        neighbor.chemin = current.chemin;
+                        neighbor.chemin.push_back(dir);
+
+                        openSet.push(neighbor);
                     }
                 }
-                return {"A*", false, 0, explored, 0.0, {}};
             }
-    };
+        }
+        return {"A*", false, 0, explored, 0.0, {}};
+    }
+
 
     class SolverBackTracking : public Solver {
         public:

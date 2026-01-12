@@ -37,6 +37,16 @@ private:
 
     sf::Clock chronometre_;
 
+    bool showPopup_;
+    sf::Font font_;
+    sf::RectangleShape fondPopup_;
+    sf::Text texteResultat_;
+    sf::Text texteInstruction_;
+
+    std::vector<Direction> solution_;
+    bool animationEnCours_;
+    int indexSolution_;
+    sf::Clock timerAnimation_;
     
 public:
     /**

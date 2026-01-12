@@ -34,7 +34,7 @@ namespace sokoban {
         sf::RenderWindow fenetreJeu(
             sf::VideoMode(1280, 720),
             "SOKOBAN",
-            sf::Style::Titlebar | sf::Style::Close
+            sf::Style::Titlebar | sf::Style::Close 
         );
         fenetreJeu.setFramerateLimit(60);
 
