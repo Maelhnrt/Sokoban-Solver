@@ -32,6 +32,27 @@ namespace sokoban {
         for (const auto& c : e.positionCaisse) {
             if (isCornerDeadlock(niveau, c)) return true;
         }
+        //Vérification des carrés de caisses (2x2)
+        for (const auto& c : e.positionCaisse) {
+            int x = c.x;
+            int y = c.y;
+
+            auto estOccup = [&](int xx, int yy) {
+                Position p = {xx, yy};
+                return niveau.isWall(p) || e.positionCaisse.count(p);
+            };
+
+            if (estOccup(x + 1, y) && estOccup(x, y + 1) && estOccup(x + 1, y + 1)) {
+                
+                // Si c'est un carré perdu Sauf si ce sont 4 objectifs 
+                bool tousSurObjectif = niveau.isGoal({x, y}) && 
+                                       niveau.isGoal({x + 1, y}) &&
+                                       niveau.isGoal({x, y + 1}) && 
+                                       niveau.isGoal({x + 1, y + 1});
+                                       
+                if (!tousSurObjectif) return true; 
+            }
+        }
         return false;
     }
 
