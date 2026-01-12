@@ -277,8 +277,6 @@ namespace sokoban {
     }
 
 
-    class SolverBackTracking : public Solver {
-        public:
             /**
              * Principe : 
              *  On part du point d'origine S du joueur
@@ -304,7 +302,7 @@ namespace sokoban {
              *      Eviter les configurations ou les caisses sont coincées
              * 
              */
-            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override{
+            Rapport SolverBackTracking::resoudre(const Level& niveau, const Etat& etatInitial) {
                 auto tStart = std::chrono::high_resolution_clock::now();
 
                 std::set<Etat> etatVisite;
@@ -345,83 +343,68 @@ namespace sokoban {
             /**
              * Fonction interne au solver
              */
-            private:
-                /**
-                 * Structure interne : 
-                 * Associe un etat a son heuristique (pour la file de priorité)
-                 */
-                struct HeuristiqueConf{
-                    Etat conf;
-                    int heuristique;
-                    Direction dir;
-                    
-                    bool operator>(const HeuristiqueConf& autre) const{
-                        return heuristique > autre.heuristique;
-                    }
-                };
+                
                 /**
                  * Appel recurssif de backTracking
                  */
-                bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr){
-
+            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr){
+                /**
+                 * Condition de fin de la récursion
+                 *  Si l'état courant est l'objectif on retourne vrai
+                 */
+                if(hManhattan(niveau, etatCurr) == 0){
+                    return true;
+                }
+                /**
+                 * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
+                 */
+                std::priority_queue<HeuristiqueConf, std::vector<HeuristiqueConf>, std::greater<HeuristiqueConf>> confSuivant;
+                std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                /**
+                 * Pour toutes les directions on regarde la prochaine configuration du plateau
+                 */
+                for(Direction i : dir){
+                    MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
                     /**
-                     * Condition de fin de la récursion
-                     *  Si l'état courant est l'objectif on retourne vrai
+                     * On insert seulement si : 
+                     *  le coup est valide
+                     *  la configuration n'a pas déjà été exploré
+                     *  la configuration n'est pas bloquante
                      */
-                    if(hManhattan(niveau, etatCurr) == 0){
+                    if(currMove.valide 
+                    && etatVisite.count(currMove.nouvelEtat) == 0
+                    && !estBloque(niveau, currMove.nouvelEtat)){
+
+                        HeuristiqueConf newConf;
+                        newConf.conf = currMove.nouvelEtat;
+                        newConf.dir = i;
+                        newConf.heuristique = hManhattan(niveau, newConf.conf);
+
+                        confSuivant.push(newConf);
+                    }
+                }
+                /**
+                 * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
+                 * 
+                 */
+                while(!confSuivant.empty()){
+                    HeuristiqueConf candidat;
+                    candidat = confSuivant.top();
+                    confSuivant.pop();
+                    
+                    if(etatVisite.count(candidat.conf) != 0){
+                        continue;
+                    }
+
+                    etatVisite.insert(candidat.conf);
+                    cheminCurr.push_back(candidat.dir);
+                    
+                    if(backTrackRec(niveau, candidat.conf, etatVisite, cheminCurr)){
                         return true;
                     }
-                    /**
-                     * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
-                     */
-                    std::priority_queue<HeuristiqueConf, std::vector<HeuristiqueConf>, std::greater<HeuristiqueConf>> confSuivant;
-                    std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
-                    /**
-                     * Pour toutes les directions on regarde la prochaine configuration du plateau
-                     */
-                    for(Direction i : dir){
-                        MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
-                        /**
-                         * On insert seulement si : 
-                         *  le coup est valide
-                         *  la configuration n'a pas déjà été exploré
-                         *  la configuration n'est pas bloquante
-                         */
-                        if(currMove.valide 
-                        && etatVisite.count(currMove.nouvelEtat) == 0
-                        && !estBloque(niveau, currMove.nouvelEtat)){
-
-                            HeuristiqueConf newConf;
-                            newConf.conf = currMove.nouvelEtat;
-                            newConf.dir = i;
-                            newConf.heuristique = hManhattan(niveau, newConf.conf);
-
-                            confSuivant.push(newConf);
-                        }
-                    }
-                    /**
-                     * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
-                     * 
-                     */
-                    while(!confSuivant.empty()){
-                        HeuristiqueConf candidat;
-                        confSuivant.pop();
-                        
-                        if(etatVisite.count(candidat.conf) != 0){
-                            continue;
-                        }
-
-                        etatVisite.insert(candidat.conf);
-                        cheminCurr.push_back(confSuivant.top().dir);
-                        
-                        if(backTrackRec(niveau, confSuivant.top().conf, etatVisite, cheminCurr)){
-                            return true;
-                        }
-                        
-                        confSuivant.pop();
-                        cheminCurr.pop_back();
-                    }
-                    return false;
+                    
+                    cheminCurr.pop_back();
                 }
-        };
+                return false;
+            }
 }

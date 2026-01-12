@@ -3,6 +3,7 @@
 
 #include <vector>
 #include <string>
+#include <list>
 #include "Level.h"      
 #include "Etat.h"      
 #include "Direction.h"  
@@ -51,6 +52,26 @@ namespace sokoban {
         Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
     };
 
+    class SolverBackTracking : public Solver {
+        public:
+            Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
+        private:
+            /**
+             * Structure interne : 
+             * Associe un etat a son heuristique (pour la file de priorité)
+             */
+            struct HeuristiqueConf{
+                Etat conf;
+                int heuristique;
+                Direction dir;
+                
+                bool operator>(const HeuristiqueConf& autre) const{
+                    return heuristique > autre.heuristique;
+                }
+            };
+
+            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr);
+    };
 }
 
 #endif
