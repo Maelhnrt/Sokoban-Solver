@@ -139,11 +139,11 @@ namespace sokoban {
 
         msg += "\n";
 
-        msg += "[ BackTracking ] ";
+        msg += "[ BT ] ";
         if (rapportBackTracking_.resolu) {
-            msg += "Succes : " + std::to_string(rapportBackTracking_.nbActions) + " coups |"
+            msg += "Succes : " + std::to_string(rapportBackTracking_.nbActions) + " coups | "
                 + std::to_string(rapportBackTracking_.noeudsExplores) + " noeuds ("
-                 + std::to_string(rapportBackTracking_.tempsExecution).substr(0, 4) + "s)\n";
+                 + std::to_string(rapportBackTracking_.tempsExecution).substr(0, 5) + "s)\n";
             rectBoutonBackTracking_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
         } else {
             msg += "Echec / Trop long\n";

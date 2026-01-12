@@ -12,9 +12,6 @@ namespace sokoban {
      /**
       * OUTILS COMMUNS
       */
-
-    using DistanceMap = std::vector<std::vector<int>>;
-
     DistanceMap precalculerDistances(const Level& niveau) {
         int w = niveau.getWidth();
         int h = niveau.getHeight();
@@ -401,22 +398,30 @@ namespace sokoban {
              */
             Rapport SolverBackTracking::resoudre(const Level& niveau, const Etat& etatInitial) {
                 auto tStart = std::chrono::high_resolution_clock::now();
-
+                /**
+                 * On initalise les variable pour la fonction recurssive
+                 */
                 std::set<Etat> etatVisite;
                 std::list<Direction> cheminCurr;
+                DistanceMap dMap = precalculerDistances(niveau);
+                
                 Rapport res;
                 res.nomAlgo = "Backtracking";
 
                 etatVisite.insert(etatInitial);
+
+                
                 /**
                  * Cas où l'algo trouve une solution
                  */
-                if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores)){
+                if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap)){
                     res.resolu = true;
                     res.nbActions = cheminCurr.size();
+
                     for(const auto& dir : cheminCurr){
                         res.chemin.push_back(dir);
                     }
+
                     /**
                      * Cas où l'algo echoue a trouver une solution (trop de temps ou pas de solution)
                      */
@@ -435,6 +440,8 @@ namespace sokoban {
 
                 return res;
             }
+
+
             /**
              * Fonction interne au solver
              */
@@ -442,7 +449,7 @@ namespace sokoban {
                 /**
                  * Appel recurssif de backTracking
                  */
-            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore){
+            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
                 noeudExplore++;
                 if(noeudExplore > 1000000){
                     //empêche de boucler à l'infini
@@ -458,7 +465,7 @@ namespace sokoban {
                 /**
                  * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
                  */
-                std::priority_queue<HeuristiqueConf, std::vector<HeuristiqueConf>, std::greater<HeuristiqueConf>> confSuivant;
+                std::priority_queue<Node, std::vector<Node>, std::greater<Node>> confSuivant;
                 std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
                 /**
                  * Pour toutes les directions on regarde la prochaine configuration du plateau
@@ -475,10 +482,10 @@ namespace sokoban {
                     && etatVisite.count(currMove.nouvelEtat) == 0
                     && !estBloque(niveau, currMove.nouvelEtat)){
 
-                        HeuristiqueConf newConf;
-                        newConf.conf = currMove.nouvelEtat;
-                        newConf.dir = i;
-                        newConf.heuristique = hManhattan(niveau, newConf.conf);
+                        Node newConf;
+                        newConf.etat = currMove.nouvelEtat;
+                        newConf.chemin.push_back(i);
+                        newConf.cout_h = hManhattanWall(newConf.etat, dMap);
 
                         confSuivant.push(newConf);
                     }
@@ -488,18 +495,18 @@ namespace sokoban {
                  * 
                  */
                 while(!confSuivant.empty()){
-                    HeuristiqueConf candidat;
+                    Node candidat;
                     candidat = confSuivant.top();
                     confSuivant.pop();
                     
-                    if(etatVisite.count(candidat.conf) != 0){
+                    if(etatVisite.count(candidat.etat) != 0){
                         continue;
                     }
 
-                    etatVisite.insert(candidat.conf);
-                    cheminCurr.push_back(candidat.dir);
+                    etatVisite.insert(candidat.etat);
+                    cheminCurr.push_back(candidat.chemin.front());
                     
-                    if(backTrackRec(niveau, candidat.conf, etatVisite, cheminCurr, noeudExplore)){
+                    if(backTrackRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap)){
                         return true;
                     }
                     

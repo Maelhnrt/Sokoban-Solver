@@ -10,6 +10,10 @@
 
 namespace sokoban {
     /**
+    * OUTILS COMMUNS
+    */
+    using DistanceMap = std::vector<std::vector<int>>;
+    /**
      * Structure pour stocker les etats de chaque algo
      */
     struct Rapport {
@@ -70,7 +74,7 @@ namespace sokoban {
                 }
             };
 
-            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore);
+            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
     };
 }
 
