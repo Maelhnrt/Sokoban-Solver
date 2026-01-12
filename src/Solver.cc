@@ -105,6 +105,29 @@ namespace sokoban {
         return false;
     }
 
+    static std::vector<std::vector<bool>> construireDeadlockMap(const Level& niveau) {
+        int w = niveau.getWidth();
+        int h = niveau.getHeight();
+        std::vector<std::vector<bool>> deadlocks(h, std::vector<bool>(w, false));
+
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                Position p = {x, y};
+                if (niveau.isWall(p) || niveau.isGoal(p)) continue;
+
+                bool wH = niveau.isWall({x, y - 1});
+                bool wB = niveau.isWall({x, y + 1});
+                bool wG = niveau.isWall({x - 1, y});
+                bool wD = niveau.isWall({x + 1, y});
+
+                if ((wH && wG) || (wH && wD) || (wB && wG) || (wB && wD)) {
+                    deadlocks[y][x] = true;
+                }
+            }
+        }
+        return deadlocks;
+    }
+
     struct Node {
         Etat etat;
         int cout_g; // cout reel depuis le depart
@@ -222,6 +245,9 @@ namespace sokoban {
 
                 int maxNodes = 500000;
 
+                // Map des deadlocks statiques : calcule une seule fois au début 
+                auto deadlockMap = construireDeadlockMap(niveau);
+
                 // structures de recherche
                 std::queue<Node> file;
                 std::set<Etat> visites;
@@ -234,42 +260,57 @@ namespace sokoban {
 
                 std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
 
+                // pour vérifier la victoire rapidement
+                auto estGagne = [&](const Etat& e) {
+                    for (const auto& box : e.positionCaisse) {
+                        if (!niveau.isGoal(box)) return false;
+                    }
+                    return true;
+                };
+
+                // Vérification directe du cas initial
+                if (estGagne(etatInitial)) {
+                    r.resolu = true; 
+                    return r;
+                }
                 // Boucle principale BFS
                 while (!file.empty()) {
-                    if (r.noeudsExplores > maxNodes) {
-                        auto fin = std::chrono::steady_clock::now();
-                        r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-                        return r; 
-                    }
-                            Node actuel = file.front();
+                    if (r.noeudsExplores > maxNodes) break; 
+
+                    Node actuel = file.front();
                     file.pop();
                     r.noeudsExplores++;
 
-                    // Win condiction: On vérifie si toutes les caisses sont sur des objo
-                    bool gagne = true;
-                    for (const auto& box : actuel.etat.positionCaisse) {
-                        if (!niveau.isGoal(box)) {
-                            gagne = false;
-                            break;
-                        }
-                    }
-
-                    if (gagne) {
-                        auto fin = std::chrono::steady_clock::now();
-                        r.resolu = true;
-                        r.chemin = actuel.chemin;
-                        r.nbActions = actuel.chemin.size();
-                        r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-                        return r;
-                    }
-                    
-                    // exploration des voisins
+                    // Exploration des voisins
                     for (Direction d : directions) {
                         MoveResult res = simulerMouvement(niveau, actuel.etat, d);
 
                         if (res.valide) {
-                            // vérifie si état est nouveau Et pas bloqué
-                            if (visites.find(res.nouvelEtat) == visites.end() && !estBloque(niveau, res.nouvelEtat)) {
+                            if (visites.find(res.nouvelEtat) == visites.end()) {
+                                
+                                //Vérification rapide des Deadlocks Statiques
+                                bool dead = false;
+                                for (const auto& c : res.nouvelEtat.positionCaisse) {
+                                    if (deadlockMap[c.y][c.x]) {
+                                        dead = true;
+                                        break;
+                                    }
+                                }
+                                if (dead) continue; 
+
+        
+                                if (estBloque(niveau, res.nouvelEtat)) continue;
+
+                                if (estGagne(res.nouvelEtat)) {
+                                    auto fin = std::chrono::steady_clock::now();
+                                    r.resolu = true;
+                                    r.chemin = actuel.chemin;
+                                    r.chemin.push_back(d); 
+                                    r.nbActions = r.chemin.size();
+                                    r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+                                    return r;
+                                }
+
                                 visites.insert(res.nouvelEtat);
 
                                 Node prochain;
@@ -281,7 +322,7 @@ namespace sokoban {
                             }
                         }
                     }
-                    }
+                }
 
                     auto fin = std::chrono::steady_clock::now();
                     r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
