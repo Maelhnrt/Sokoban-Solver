@@ -32,7 +32,7 @@ namespace sokoban {
             std::cerr << "ERREUR : Impossible de charger une police !" << std::endl;
         }
 
-        fondPopup_.setSize(sf::Vector2f(700, 400));
+        fondPopup_.setSize(sf::Vector2f(800, 500));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
         fondPopup_.setOutlineColor(sf::Color::White);
         fondPopup_.setOutlineThickness(2);
@@ -59,13 +59,25 @@ namespace sokoban {
         rectBoutonBFS_.setSize(sf::Vector2f(200, 50));
         rectBoutonBFS_.setOutlineColor(sf::Color::White);
         rectBoutonBFS_.setOutlineThickness(2);
-        rectBoutonBFS_.setPosition(650, 450); // En bas à droite
+        rectBoutonBFS_.setPosition(825, 450); // En bas à droite
 
         texteBoutonBFS_.setFont(font_);
         texteBoutonBFS_.setString("Voir BFS");
         texteBoutonBFS_.setCharacterSize(24);
         texteBoutonBFS_.setFillColor(sf::Color::White);
-        texteBoutonBFS_.setPosition(700, 460);
+        texteBoutonBFS_.setPosition(875, 460);
+        
+        //boutons BackTracking
+        rectBoutonBackTracking_.setSize(sf::Vector2f(250, 50));
+        rectBoutonBackTracking_.setOutlineColor(sf::Color::White);
+        rectBoutonBackTracking_.setOutlineThickness(2);
+        rectBoutonBackTracking_.setPosition(550, 450); 
+
+        texteBoutonBackTracking_.setFont(font_);
+        texteBoutonBackTracking_.setString("Voir BackTracking");
+        texteBoutonBackTracking_.setCharacterSize(24);
+        texteBoutonBackTracking_.setFillColor(sf::Color::White);
+        texteBoutonBackTracking_.setPosition(560, 460);
 
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
@@ -93,8 +105,12 @@ namespace sokoban {
         SolverAStar solverAStar;
         rapportAStar_ = solverAStar.resoudre(game_->getLevel(), game_->getEtat());
 
-        std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
+        //Lancer BackTracking
+        SolverBackTracking SolverBackTracking;
+        rapportBackTracking_ = SolverBackTracking.resoudre(game_->getLevel(), game_->getEtat());
 
+        std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
+        texteResultat_.setString(msg);
         //A*
         msg += "[ A* ] ";
         if (rapportAStar_.resolu) {
@@ -121,6 +137,18 @@ namespace sokoban {
             rectBoutonBFS_.setFillColor(sf::Color(150, 0, 0)); 
         }
 
+        msg += "\n";
+
+        msg += "[ BackTracking ] ";
+        if (rapportBackTracking_.resolu) {
+            msg += "Succes : " + std::to_string(rapportBackTracking_.nbActions) + " coups |"
+                + std::to_string(rapportBackTracking_.noeudsExplores) + " noeuds ("
+                 + std::to_string(rapportBackTracking_.tempsExecution).substr(0, 4) + "s)\n";
+            rectBoutonBackTracking_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
+        } else {
+            msg += "Echec / Trop long\n";
+            rectBoutonBackTracking_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
+        }
         texteResultat_.setString(msg);
         
     
@@ -132,9 +160,9 @@ namespace sokoban {
                     showPopup_ = false;
                 }
 
-                if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
-                    sf::Vector2i pixelPos(event.mouseButton.x, event.mouseButton.y);
-                    sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
+            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+                sf::Vector2i pixelPos(event.mouseButton.x, event.mouseButton.y);
+                sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
 
 
                 // Clic sur A*
@@ -149,15 +177,26 @@ namespace sokoban {
                 }
 
                 // Clic sur BFS 
-               if (rectBoutonBFS_.getGlobalBounds().contains(souris)) {
+                if (rectBoutonBFS_.getGlobalBounds().contains(souris)) {
                     if (rapportBFS_.resolu) {
                         solution_ = rapportBFS_.chemin;
                         showPopup_ = false;
                         animationEnCours_ = true;
                         indexSolution_ = 0;
                         timerAnimation_.restart();
+                    }
                 }
-            }
+
+                // Clic sur Backtracking 
+                if (rectBoutonBackTracking_.getGlobalBounds().contains(souris)) {
+                    if (rapportBackTracking_.resolu) {
+                        solution_ = rapportBackTracking_.chemin;
+                        showPopup_ = false;
+                        animationEnCours_ = true;
+                        indexSolution_ = 0;
+                        timerAnimation_.restart();
+                    }
+                }
             }
             return; 
     }
@@ -232,6 +271,9 @@ namespace sokoban {
 
             window.draw(rectBoutonBFS_);
             window.draw(texteBoutonBFS_);
+
+            window.draw(rectBoutonBackTracking_);
+            window.draw(texteBoutonBackTracking_);
         }
     }
 

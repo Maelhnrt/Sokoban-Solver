@@ -46,12 +46,16 @@ private:
     //Ajout  boutons
     Rapport rapportBFS_;
     Rapport rapportAStar_;
+    Rapport rapportBackTracking_;
 
     sf::RectangleShape rectBoutonBFS_;
     sf::Text texteBoutonBFS_;
 
     sf::RectangleShape rectBoutonAStar_;
     sf::Text texteBoutonAStar_;
+
+    sf::RectangleShape rectBoutonBackTracking_;
+    sf::Text texteBoutonBackTracking_;
 
     std::vector<Direction> solution_;
     bool animationEnCours_;

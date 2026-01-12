@@ -411,10 +411,9 @@ namespace sokoban {
                 /**
                  * Cas où l'algo trouve une solution
                  */
-                if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr)){
+                if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores)){
                     res.resolu = true;
                     res.nbActions = cheminCurr.size();
-                    res.noeudsExplores = 0;
                     for(const auto& dir : cheminCurr){
                         res.chemin.push_back(dir);
                     }
@@ -423,7 +422,6 @@ namespace sokoban {
                      */
                 }else{
                     res.resolu = false;
-                    res.nbActions = 0;
                     res.noeudsExplores = 0;
                     
                     res.chemin = {};
@@ -444,7 +442,12 @@ namespace sokoban {
                 /**
                  * Appel recurssif de backTracking
                  */
-            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr){
+            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore){
+                noeudExplore++;
+                if(noeudExplore > 1000000){
+                    //empêche de boucler à l'infini
+                    return false;
+                }
                 /**
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
@@ -496,7 +499,7 @@ namespace sokoban {
                     etatVisite.insert(candidat.conf);
                     cheminCurr.push_back(candidat.dir);
                     
-                    if(backTrackRec(niveau, candidat.conf, etatVisite, cheminCurr)){
+                    if(backTrackRec(niveau, candidat.conf, etatVisite, cheminCurr, noeudExplore)){
                         return true;
                     }
                     
