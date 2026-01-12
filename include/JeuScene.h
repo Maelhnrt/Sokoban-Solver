@@ -47,6 +47,7 @@ private:
     Rapport rapportBFS_;
     Rapport rapportAStar_;
     Rapport rapportBackTracking_;
+    Rapport rapportBackTrackingLim_;
 
     sf::RectangleShape rectBoutonBFS_;
     sf::Text texteBoutonBFS_;
@@ -56,6 +57,9 @@ private:
 
     sf::RectangleShape rectBoutonBackTracking_;
     sf::Text texteBoutonBackTracking_;
+
+    sf::RectangleShape rectBoutonBackTrackingLim_;
+    sf::Text texteBoutonBackTrackingLim_;
 
     std::vector<Direction> solution_;
     bool animationEnCours_;

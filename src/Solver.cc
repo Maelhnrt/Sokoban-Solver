@@ -641,15 +641,56 @@ namespace sokoban {
 
                 return res;
             }
-
-
-            /**
-             * Fonction interne au solver
-             */
+            Rapport SolverBackTracking::resoudreLim(const Level& niveau, const Etat& etatInitial){
+                /**
+                 * On initalise les variable pour la fonction recurssive
+                 */
+                auto tStart = std::chrono::high_resolution_clock::now();
+                DistanceMap dMap = precalculerDistances(niveau);
+                Rapport res;
+                res.nomAlgo = "Backtracking";
                 
                 /**
-                 * Appel recurssif de backTracking
+                 * Boucle limite croissante
                  */
+                std::map  <Etat, int> etatVisite;
+                std::list<Direction> cheminCurr;
+                for(int i = 0; i < 200; i+= 3){
+                    etatVisite.clear();
+                    cheminCurr.clear();
+                    /**
+                     * Cas où l'algo réussis
+                     */
+                    if(backTrackRecLim(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, i)){
+                        res.resolu = true;
+                        res.nbActions = cheminCurr.size();
+                        for(const auto& dir : cheminCurr){
+                            res.chemin.push_back(dir);
+                        }
+                        auto tEnd = std::chrono::high_resolution_clock::now();
+                        std::chrono::duration<double> diff = tEnd - tStart;
+                        res.tempsExecution = diff.count();
+                        return res;
+                    }
+                }
+                /**
+                 * Cas où l'algo échoue
+                 */
+                res.resolu = false;
+                res.noeudsExplores = 0;
+                res.chemin = {};
+                /**
+                * Arrêt du chrono Récuperation du temps d'execution
+                */
+                auto tEnd = std::chrono::high_resolution_clock::now();
+                std::chrono::duration<double> diff = tEnd - tStart;
+                res.tempsExecution = diff.count();
+
+                return res;
+            }
+            /**
+             * Appel recurssif de backTracking
+             */
             bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
                 noeudExplore++;
                 if(noeudExplore > 200000){
@@ -708,6 +749,104 @@ namespace sokoban {
                     cheminCurr.push_back(candidat.chemin.front());
                     
                     if(backTrackRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap)){
+                        return true;
+                    }
+                    
+                    cheminCurr.pop_back();
+                }
+                return false;
+            }
+            /**
+             * Appel recurssif du backTracking avec l'optimisation de limite croissante
+             */
+            bool SolverBackTracking::backTrackRecLim(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
+                noeudExplore++;
+                /**
+                 * Condition de fin de la récursion
+                 *  Si l'état courant est l'objectif on retourne vrai
+                 */
+                int h = hManhattanWall(etatCurr, dMap);
+                if(h == 0){
+                    return true;
+                }
+                /**
+                 * Si l'heuristique est superieur à la limit --> Branche inutile
+                 */
+                if(profondeurCurr + h > limite){
+                    return false;
+                }
+                /**
+                 * Si on est déjà passé par cet état dans un chemin plus court ou egal --> Branche inutile
+                 */
+                if (etatVisite.count(etatCurr)) {
+                    
+                    if (etatVisite[etatCurr] <= profondeurCurr) {
+                        return false;
+                    }
+                }
+                /**
+                 * Si la longueur atteint la limite on abandonne --> Pas de solution trouvée
+                 */
+                if(limite == profondeurCurr){
+                    return false;
+                }
+                /**
+                 * Limite du nombre de noeuds exploré --> Pas de solution trouvée
+                 */
+                if(noeudExplore > 300000){
+                    //empêche de boucler à l'infini
+                    return false;
+                }
+                /**
+                 * On utilise une structure plus légère que Node pour stocker nos états avec l'heuristique 
+                 * (évite les insertions inutiles dans un vecteur)
+                 */
+                struct Candidat{
+                    Etat etat;
+                    Direction dir;
+                    int heuristique;
+                    bool operator>(const Candidat& autre) const {
+                        return heuristique > autre.heuristique;
+                    }
+                };
+
+                etatVisite[etatCurr] = profondeurCurr;
+                /**
+                 * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
+                 */
+                std::priority_queue<Candidat, std::vector<Candidat>, std::greater<Candidat>> confSuivant;
+                std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                /**
+                 * Pour toutes les directions on regarde la prochaine configuration du plateau
+                 */
+                for(Direction i : dir){
+                    MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
+                    /**
+                     * On insert seulement si : 
+                     *  le coup est valide
+                     *  la configuration n'a pas déjà été exploré
+                     *  la configuration n'est pas bloquante
+                     */
+                    if(currMove.valide && !estBloque(niveau, currMove.nouvelEtat)){
+
+                        Candidat newConf;
+                        newConf.etat = currMove.nouvelEtat;
+                        newConf.dir = i;
+                        newConf.heuristique = hManhattanWall(newConf.etat, dMap);
+
+                        confSuivant.push(newConf);
+                    }
+                }
+                /**
+                 * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
+                 */
+                while(!confSuivant.empty()){
+                    Candidat candidat;
+                    candidat = confSuivant.top();
+                    confSuivant.pop();
+
+                    cheminCurr.push_back(candidat.dir);
+                    if(backTrackRecLim(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
                         return true;
                     }
                     

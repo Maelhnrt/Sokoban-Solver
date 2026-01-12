@@ -107,7 +107,8 @@ namespace sokoban {
 
         //Lancer BackTracking
         SolverBackTracking SolverBackTracking;
-        rapportBackTracking_ = SolverBackTracking.resoudre(game_->getLevel(), game_->getEtat());
+        rapportBackTracking_ = SolverBackTracking.resoudreLim(game_->getLevel(), game_->getEtat());
+
 
         std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
         texteResultat_.setString(msg);
@@ -151,6 +152,20 @@ namespace sokoban {
         }
         texteResultat_.setString(msg);
         
+        msg += "\n";
+
+        /*msg += "[ IDA* ] ";
+        if (rapportBackTrackingLim_.resolu) {
+            msg += "Succes : " + std::to_string(rapportBackTrackingLim_.nbActions) + " coups | "
+                + std::to_string(rapportBackTrackingLim_.noeudsExplores) + " noeuds ("
+                 + std::to_string(rapportBackTrackingLim_.tempsExecution).substr(0, 5) + "s)\n";
+            rectBoutonBackTrackingLim_.setFillColor(sf::Color(0, 150, 0)); //vert si succès
+        } else {
+            msg += "Echec / Trop long\n";
+            rectBoutonBackTrackingLim_.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
+        }
+
+        texteResultat_.setString(msg);*/
     
     }
 
