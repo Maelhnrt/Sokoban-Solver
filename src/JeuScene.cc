@@ -32,16 +32,16 @@ namespace sokoban {
             std::cerr << "ERREUR : Impossible de charger une police !" << std::endl;
         }
 
-        fondPopup_.setSize(sf::Vector2f(800, 500));
+        fondPopup_.setSize(sf::Vector2f(800, 600));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
         fondPopup_.setOutlineColor(sf::Color::White);
         fondPopup_.setOutlineThickness(2);
-        fondPopup_.setPosition(290, 160); // changer si nécessaire
+        fondPopup_.setPosition(290, 100); // changer si nécessaire
 
         texteResultat_.setFont(font_);
         texteResultat_.setCharacterSize(24);
         texteResultat_.setFillColor(sf::Color::White);
-        texteResultat_.setPosition(360, 220);
+        texteResultat_.setPosition(330, 150);
 
         // Boutons A*
         rectBoutonAStar_.setSize(sf::Vector2f(200, 50));
@@ -91,6 +91,18 @@ namespace sokoban {
         texteBoutonIDAStar_.setFillColor(sf::Color::White);
         texteBoutonIDAStar_.setPosition(380, 550);
 
+        // bouton Greedy
+        rectBoutonGreedy_.setSize(sf::Vector2f(200, 50));
+        rectBoutonGreedy_.setOutlineColor(sf::Color::White);
+        rectBoutonGreedy_.setOutlineThickness(2);
+        rectBoutonGreedy_.setPosition(550, 540); 
+
+        texteBoutonGreedy_.setFont(font_);
+        texteBoutonGreedy_.setString("Voir Greedy");
+        texteBoutonGreedy_.setCharacterSize(24);
+        texteBoutonGreedy_.setFillColor(sf::Color::White);
+        texteBoutonGreedy_.setPosition(560, 550);
+
         //affichage instruction interface solver
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
@@ -126,11 +138,16 @@ namespace sokoban {
         SolverIDAStar SolverIDAStar;
         rapportIDAStar_ = SolverIDAStar.resoudre(game_->getLevel(), game_->getEtat());
 
+        //Lancer Greedy
+        SolverGreedy solverGreedy;
+        rapportGreedy_ = solverGreedy.resoudre(game_->getLevel(), game_->getEtat());
+
         std::map<sf::RectangleShape*, Rapport> tabRectRapport;
         tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
         tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
         tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
         tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
+        tabRectRapport.insert({&rectBoutonGreedy_, rapportGreedy_});
 
         /**
          * Affichage interface des solveurs
@@ -159,6 +176,7 @@ namespace sokoban {
                 tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
                 tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
                 tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
+                tabRectRapport.insert({&rectBoutonGreedy_, rapportGreedy_});
 
                 for (auto& [rect, rapport] : tabRectRapport) {
                     cliqueBoutonAlgo(rapport, *rect, souris);
@@ -243,6 +261,11 @@ namespace sokoban {
 
             window.draw(rectBoutonIDAStar_);
             window.draw(texteBoutonIDAStar_);
+
+            window.draw(rectBoutonGreedy_);
+            window.draw(texteBoutonGreedy_);
+
+            
         }
     }
 

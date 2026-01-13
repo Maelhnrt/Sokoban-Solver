@@ -48,6 +48,7 @@ private:
     Rapport rapportAStar_;
     Rapport rapportBackTracking_;
     Rapport rapportIDAStar_;
+    Rapport rapportGreedy_;
 
     sf::RectangleShape rectBoutonBFS_;
     sf::Text texteBoutonBFS_;
@@ -60,6 +61,9 @@ private:
 
     sf::RectangleShape rectBoutonIDAStar_;
     sf::Text texteBoutonIDAStar_;
+
+    sf::RectangleShape rectBoutonGreedy_;
+    sf::Text texteBoutonGreedy_;
 
     std::vector<Direction> solution_;
     bool animationEnCours_;

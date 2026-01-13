@@ -72,6 +72,14 @@ namespace sokoban {
         private:
             bool idaStarRec(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap, int profondeurCurr, int limite);
     };
+
+
+    class SolverGreedy : public Solver {
+    public:
+        Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
+    };
+
+#
 }
 
 #endif
