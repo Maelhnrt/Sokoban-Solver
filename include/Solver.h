@@ -27,17 +27,23 @@ namespace sokoban {
         std::vector<Direction> chemin;
     };
 
+     struct MoveResult {
+        bool valide;
+        Etat nouvelEtat;
+        bool aPousse;
+        int cout;
+    };
 
     class Solver {
     public:
         virtual ~Solver() = default; // destructeur 
-
         /**
         * Tente de résoudre le niveau donné
         * @return un vecteur de directions à prendre Ou un vecteur vide si aucune solution
         */
         virtual Rapport resoudre(const Level& niveau, const Etat& etatInitial) = 0;
         
+        static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir);
 
         protected:
             /**

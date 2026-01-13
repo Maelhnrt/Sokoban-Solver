@@ -28,8 +28,21 @@ private:
     int niveau_;
     Level level_;
     Etat etat_;
+    int coup;
+    int retourArriere;
     std::unique_ptr<Game> game_;
+
     
+    // Variables pour le message "Bloqué"
+    sf::Text texteBloque_;
+
+    //fenêtre pour mettre à jour en permanance l'affichage
+    sf::RenderWindow &fenetreJeu;
+
+    //info text
+    sf::Text texteCoup_;
+    sf::Text texteRetour_;
+
     InputGraphique input_;
     Progression progression_;
     ChangementScene& manager_;
@@ -62,9 +75,6 @@ private:
     sf::RectangleShape rectBoutonIDAStar_;
     sf::Text texteBoutonIDAStar_;
 
-    sf::RectangleShape rectBoutonGreedy_;
-    sf::Text texteBoutonGreedy_;
-
     std::vector<Direction> solution_;
     bool animationEnCours_;
     int indexSolution_;
@@ -80,7 +90,7 @@ public:
      * @param m Référence vers le manager pour changer de scène après une victoire
      * @param gfx Référence vers l'affichage graphique
      */
-    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx);
+    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window);
 
     /**
      * Gère les touches en appelant game.deplacerJoueur()
@@ -96,6 +106,19 @@ public:
      * Parcourt le plateau pour dessiner chaque case avec SFML
      */
     void dessiner(sf::RenderWindow& window) override;
+
+    /**
+     * Met à jour le texte du nombre de retour arrière
+     */
+    void mettreAJourRetourArriere();
+    /**
+     * Met à jour le texte du nombre de coup
+     */
+    void mettreAJourCoup();
+    /**
+     * 
+     */
+    void gererBoutonIndice();
 };
 
 } 

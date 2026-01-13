@@ -314,12 +314,6 @@ namespace sokoban {
         return total;
     }
 
-    struct MoveResult {
-        bool valide;
-        Etat nouvelEtat;
-        bool aPousse;
-        int cout;
-    };
 
     // Heuristique Manhattan Wall fait pour le pointeur
     int hManhattanWallPtr(const Etat& e, const DistanceMap& dMap) {
@@ -847,7 +841,7 @@ namespace sokoban {
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
                  */
-                if(hManhattan(niveau, etatCurr) == 0){
+                if(hManhattanWall(etatCurr, dMap) == 0){
                     return true;
                 }
                 /**
@@ -902,6 +896,9 @@ namespace sokoban {
                 }
                 return false;
             }
+            /*------------------------------------------------------------------------------*/
+            /*-------------------------------------IDA--------------------------------------*/
+            /*------------------------------------------------------------------------------*/
 
 
             /**

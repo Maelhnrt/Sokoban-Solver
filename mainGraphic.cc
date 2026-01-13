@@ -82,7 +82,7 @@ namespace sokoban {
                 }
                 if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
-                    break;
+                    return 0;
                 }
 
                 typeCourant = changeurScene.getSceneCurr();
@@ -90,7 +90,7 @@ namespace sokoban {
 
             if (scenePrecedente != SceneType::Jeu && changeurScene.getSceneCurr() == SceneType::Jeu) {
                 int niveauChoisi = changeurScene.getNiveauSelect();
-                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx);
+                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx, fenetreJeu);
             }
 
             if (scenePrecedente == SceneType::Jeu && changeurScene.getSceneCurr() != SceneType::Jeu) {

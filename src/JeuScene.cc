@@ -1,4 +1,5 @@
 #include "../include/JeuScene.h"
+#include "../include/AffichageGraphique.h"
 #include <iomanip>
 #include <sstream>
 #include <iostream>
@@ -11,9 +12,12 @@ namespace sokoban {
         return oss.str();
     }
 
-    JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx)
+    JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window)
 
         : niveau_(niveau),
+            coup(0),
+          retourArriere(0),
+          fenetreJeu(window),
           progression_("sauvegarde/progression.txt", "sauvegarde/scores.txt"),
           manager_(m),
           gfx_(gfx), 
@@ -31,6 +35,17 @@ namespace sokoban {
         if (!font_.loadFromFile("asset/police/Minecraft.ttf")) {
             std::cerr << "ERREUR : Impossible de charger une police !" << std::endl;
         }
+
+        // Config texte Bloqué
+        texteBloque_.setFont(font_); // Ta police Minecraft
+        texteBloque_.setString("Pas de solution trouvee !");
+        texteBloque_.setCharacterSize(40);
+        texteBloque_.setFillColor(sf::Color::Red);
+        texteBloque_.setOutlineColor(sf::Color::Black);
+        texteBloque_.setOutlineThickness(3);
+        // On le centre à peu près
+        texteBloque_.setPosition(400, 300);
+
 
         fondPopup_.setSize(sf::Vector2f(800, 600));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
@@ -110,6 +125,34 @@ namespace sokoban {
         texteInstruction_.setString("Echap : Fermer");
         texteInstruction_.setPosition(360, 600);
         
+        //affichage bouton indice en bas à gacuhe
+        rectBoutonIndice_.setSize(sf::Vector2f(200, 50));
+        rectBoutonIndice_.setFillColor(sf::Color(230, 220, 100));
+        rectBoutonIndice_.setOutlineColor(sf::Color::White);
+        rectBoutonIndice_.setOutlineThickness(2);
+        rectBoutonIndice_.setPosition(10, 660); 
+
+        texteBoutonIndice_.setFont(font_);
+        texteBoutonIndice_.setString("Indice");
+        texteBoutonIndice_.setCharacterSize(24);
+        texteBoutonIndice_.setFillColor(sf::Color(30, 30, 30));
+        texteBoutonIndice_.setPosition(60, 670);
+        
+        //affichage info coup et retour arrière en heut à droite
+        std::string txtCoup = "Coup: " + std::to_string(coup);
+        std::string txtRetour = "Retour: " + std::to_string(retourArriere);
+        texteCoup_.setFont(font_);
+        texteCoup_.setString(txtCoup);
+        //texteCoup_.setCharacterSize(24);
+        texteCoup_.setFillColor(sf::Color::White);
+        texteCoup_.setPosition(400, 670);
+
+        texteRetour_.setFont(font_);
+        texteRetour_.setString(txtRetour);
+        //texteRetour_.setCharacterSize(24);
+        texteRetour_.setFillColor(sf::Color::White);
+        texteRetour_.setPosition(225, 670);
+        
     }
     void JeuScene::lancerSolver() {
         texteResultat_.setString("Calcul des solutions en cours...");
@@ -184,7 +227,28 @@ namespace sokoban {
             }
             return; 
     }
-
+        /**
+         * Si le bouton indice est survolé
+         */
+        if(event.type == sf::Event::MouseMoved){
+            sf::Vector2f mousePos(event.mouseMove.x, event.mouseMove.y);
+            if(rectBoutonIndice_.getGlobalBounds().contains(mousePos)){
+                rectBoutonIndice_.setFillColor(sf::Color(250, 240, 130));
+                texteBoutonIndice_.setFillColor(sf::Color::Black);
+            }else{
+                rectBoutonIndice_.setFillColor(sf::Color(230, 220, 100));
+                texteBoutonIndice_.setFillColor(sf::Color(30, 30, 30));
+            }
+        }
+        /**
+         * Si le bouton indice est cliqué
+         */
+        if(event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left){
+            sf::Vector2f mousePos((float)event.mouseButton.x, (float)event.mouseButton.y);
+            if(rectBoutonIndice_.getGlobalBounds().contains(mousePos)){
+                gererBoutonIndice();
+            }
+        }
         if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::H) {
             lancerSolver();
             return;
@@ -196,9 +260,13 @@ namespace sokoban {
         switch(res.action) {
             case Input::Action::Deplacement:
                 game_->deplacerJoueur(res.direction);
+                coup++;
+                mettreAJourCoup();
                 break;
             case Input::Action::Annuler:
                 game_->annuler();
+                retourArriere++;
+                mettreAJourRetourArriere();
                 break;
             case Input::Action::Quitter:
                 manager_.changerScene(SceneType::Menu);
@@ -267,6 +335,21 @@ namespace sokoban {
 
             
         }
+        window.draw(rectBoutonIndice_);
+        window.draw(texteBoutonIndice_);
+
+        window.draw(texteCoup_);
+        window.draw(texteRetour_);
+
+        //affichage du niveau en haut à gauche
+        std::string textNiveau = "Niv " + std::to_string(niveau_);
+        sf::Text nb_niv;
+        nb_niv.setPosition(1190, 0);
+        nb_niv.setFont(font_);
+        nb_niv.setFillColor(sf::Color::White);
+        nb_niv.setString(textNiveau);
+        window.draw(nb_niv);
+
     }
 
     bool JeuScene::chargerNiveau(int niveau) {
@@ -325,6 +408,59 @@ namespace sokoban {
         if (rect.getGlobalBounds().contains(souris)) {
             if (r.resolu && rect.getGlobalBounds().contains(souris)) {
                 solution_ = r.chemin;
+                showPopup_ = false;
+                animationEnCours_ = true;
+                indexSolution_ = 0;
+                timerAnimation_.restart();
+            }
+        }
+    }
+
+    void JeuScene::mettreAJourCoup(){
+        std::string txt = "Coup: " + std::to_string(coup);
+        texteCoup_.setString(txt);
+        fenetreJeu.draw(texteCoup_);
+    }
+    void JeuScene::mettreAJourRetourArriere(){
+        std::string txt = "Retour: " + std::to_string(retourArriere);
+        texteRetour_.setString(txt);
+        fenetreJeu.draw(texteRetour_);
+    }
+
+    void JeuScene::gererBoutonIndice(){
+        SolverAStar solver;
+        Etat etatInit = game_->getEtat();
+        
+        // lancement d'un solveur
+        Rapport r = solver.resoudre(game_->getLevel(), etatInit);
+
+        if (r.resolu) {
+            Etat curr = etatInit;
+            MoveResult mv;
+            bool caisseTrouvee = false;
+            Position posCaisseGhost;
+            std::vector<Direction> c;
+            int i = 0;
+            // On simule les mouvement jusqu'à ce qu'une caisse soit poussée
+            for (auto dir : r.chemin) {
+                mv = Solver::simulerMouvement(game_->getLevel(), curr, dir);
+                c.push_back(r.chemin[i]);
+                if (mv.aPousse) {
+                    for (Position p : mv.nouvelEtat.positionCaisse) {
+                        if (curr.positionCaisse.count(p) == 0) {
+                            posCaisseGhost = p;
+                            caisseTrouvee = true;
+                            break;
+                        }
+                    }
+                    break;
+                }
+                curr = mv.nouvelEtat;
+                i++;
+            }
+
+            if (caisseTrouvee) {
+                solution_ = c;
                 showPopup_ = false;
                 animationEnCours_ = true;
                 indexSolution_ = 0;
