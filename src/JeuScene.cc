@@ -15,8 +15,6 @@ namespace sokoban {
     JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window)
 
         : niveau_(niveau),
-            coup(0),
-          retourArriere(0),
           fenetreJeu(window),
           progression_("sauvegarde/progression.txt", "sauvegarde/scores.txt"),
           manager_(m),
@@ -139,8 +137,8 @@ namespace sokoban {
         texteBoutonIndice_.setPosition(60, 670);
         
         //affichage info coup et retour arrière en heut à droite
-        std::string txtCoup = "Coup: " + std::to_string(coup);
-        std::string txtRetour = "Retour: " + std::to_string(retourArriere);
+        std::string txtCoup = "Coup: " + std::to_string(game_->getNbCoups());
+        std::string txtRetour = "Retour: " + std::to_string(game_->getNbAnnulations());
         texteCoup_.setFont(font_);
         texteCoup_.setString(txtCoup);
         //texteCoup_.setCharacterSize(24);
@@ -260,12 +258,10 @@ namespace sokoban {
         switch(res.action) {
             case Input::Action::Deplacement:
                 game_->deplacerJoueur(res.direction);
-                coup++;
                 mettreAJourCoup();
                 break;
             case Input::Action::Annuler:
                 game_->annuler();
-                retourArriere++;
                 mettreAJourRetourArriere();
                 break;
             case Input::Action::Quitter:
@@ -285,6 +281,8 @@ namespace sokoban {
             if (timerAnimation_.getElapsedTime().asSeconds() > 0.15f) {
                 if (indexSolution_ < (int)solution_.size()) {
                     game_->deplacerJoueur(solution_[indexSolution_]);
+                    mettreAJourCoup();
+                    mettreAJourRetourArriere();
                     indexSolution_++;
                     timerAnimation_.restart();
                 } else {
@@ -296,13 +294,11 @@ namespace sokoban {
 
         if (game_->estGagne()) {
             progression_.sauvegarderProgression(niveau_);
-
             int coups = game_->getNbCoups(); 
             float temps = chronometre_.getElapsedTime().asSeconds();
             progression_.sauvegarderSiMeilleur(niveau_, coups, temps);
             
             int suivant = niveau_ + 1;
-
             if (!chargerNiveau(suivant)) {
                 manager_.changerScene(SceneType::Menu, 0);
             }
@@ -370,6 +366,9 @@ namespace sokoban {
         game_ = std::make_unique<Game>(level_, etat_);
         gfx_.InitialiserAffichage(game_->getLevel());
 
+        mettreAJourCoup();
+        mettreAJourRetourArriere();
+        
         chronometre_.restart();
 
         return true;
@@ -417,12 +416,12 @@ namespace sokoban {
     }
 
     void JeuScene::mettreAJourCoup(){
-        std::string txt = "Coup: " + std::to_string(coup);
+        std::string txt = "Coup: " + std::to_string(game_->getNbCoups());
         texteCoup_.setString(txt);
         fenetreJeu.draw(texteCoup_);
     }
     void JeuScene::mettreAJourRetourArriere(){
-        std::string txt = "Retour: " + std::to_string(retourArriere);
+        std::string txt = "Retour: " + std::to_string(game_->getNbAnnulations());
         texteRetour_.setString(txt);
         fenetreJeu.draw(texteRetour_);
     }

@@ -28,8 +28,6 @@ private:
     int niveau_;
     Level level_;
     Etat etat_;
-    int coup;
-    int retourArriere;
     std::unique_ptr<Game> game_;
 
     
