@@ -430,7 +430,7 @@ namespace sokoban {
     // =======================================================
     //                  SIMULATION MOUVEMENT
     // =======================================================
-    static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
+    MoveResult Solver::simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
         int dx = 0, dy = 0;
         int pDx = 0, pDy = 0;
         switch (dir) {

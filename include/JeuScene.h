@@ -73,6 +73,13 @@ private:
     sf::RectangleShape rectBoutonIDAStar_;
     sf::Text texteBoutonIDAStar_;
 
+    sf::RectangleShape rectBoutonGreedy_;
+    sf::Text texteBoutonGreedy_;
+
+    //bouton indice
+    sf::RectangleShape rectBoutonIndice_;
+    sf::Text texteBoutonIndice_;
+    
     std::vector<Direction> solution_;
     bool animationEnCours_;
     int indexSolution_;
