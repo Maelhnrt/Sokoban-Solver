@@ -765,6 +765,7 @@ namespace sokoban {
                 if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap)){
                     res.resolu = true;
                     res.nbActions = cheminCurr.size();
+                    res.noeudsExplores = 0;
 
                     for(const auto& dir : cheminCurr){
                         res.chemin.push_back(dir);
@@ -882,6 +883,7 @@ namespace sokoban {
                 DistanceMap dMap = precalculerDistances(niveau);
                 Rapport res;
                 res.nomAlgo = "IDA*";  
+                res.noeudsExplores = 0;
                 /**
                  * Boucle limite croissante
                  */
