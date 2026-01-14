@@ -253,29 +253,6 @@ namespace sokoban {
     // =====================================================
     //                      LOGIQUE A*
     // =====================================================
-    struct Node {
-        Etat etat;
-        int cout_g; // cout reel depuis le depart
-        int cout_h; // heuristique (estimation)
-        int cout_f; // f = g + h
-
-        std::shared_ptr<Node> parent;
-        std::vector<Direction> sequenceActions;
-        std::vector<Direction> chemin;
-
-        // comparaison cout f
-        bool operator>(const Node& other) const {
-            return cout_f > other.cout_f;
-        }
-    };
-
-    using NodePtr = std::shared_ptr<Node>;
-
-    struct CompareNodePtr {
-        bool operator()(const NodePtr& a, const NodePtr& b) const {
-            return a->cout_f > b->cout_f;
-        }
-    };
 
     // Heuristique Manhattan
     int hManhattan (const Level& niveau, const Etat& e) {
@@ -331,11 +308,6 @@ namespace sokoban {
 
         return h_boxes + min_dist_player;
     }
-
-    struct WalkResult {
-        bool possible;
-        std::vector<Direction> chemin;
-    };
 
     static WalkResult trouverCheminMarche(const Level& niveau, const Etat& e, Position target) {
         if (e.positionJoueur.x == target.x && e.positionJoueur.y == target.y) {
@@ -797,7 +769,7 @@ namespace sokoban {
                 /**
                  * On initalise les variable pour la fonction recurssive
                  */
-                std::set<Etat> etatVisite;
+                std::unordered_set<Etat,EtatHash> etatVisite;
                 std::list<Direction> cheminCurr;
                 DistanceMap dMap = precalculerDistances(niveau);
 
@@ -839,9 +811,13 @@ namespace sokoban {
             /**
              * Appel recurssif de backTracking
              */
-            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
+            bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, 
+                std::unordered_set<Etat, EtatHash> &etatVisite, 
+                std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
+
+                    
                 noeudExplore++;
-                if(noeudExplore > 100000){
+                if(noeudExplore > 1000000){
                     //empêche de boucler à l'infini
                     return false;
                 }
@@ -855,7 +831,7 @@ namespace sokoban {
                 /**
                  * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
                  */
-                std::priority_queue<Node, std::vector<Node>, std::greater<Node>> confSuivant;
+                std::priority_queue<Candidat, std::vector<Candidat>, std::greater<Candidat>> confSuivant;
                 std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
                 /**
                  * Pour toutes les directions on regarde la prochaine configuration du plateau
@@ -869,13 +845,13 @@ namespace sokoban {
                      *  la configuration n'est pas bloquante
                      */
                     if(currMove.valide 
-                    && etatVisite.count(currMove.nouvelEtat) == 0
+                    && etatVisite.find(currMove.nouvelEtat) == etatVisite.end()
                     && !estBloque(niveau, currMove.nouvelEtat)){
 
-                        Node newConf;
+                        Candidat newConf;
                         newConf.etat = currMove.nouvelEtat;
-                        newConf.chemin.push_back(i);
-                        newConf.cout_h = hManhattanWall(newConf.etat, dMap);
+                        newConf.dir = i;
+                        newConf.heuristique = hManhattanWall(newConf.etat, dMap);
 
                         confSuivant.push(newConf);
                     }
@@ -885,16 +861,16 @@ namespace sokoban {
                  * 
                  */
                 while(!confSuivant.empty()){
-                    Node candidat;
+                    Candidat candidat;
                     candidat = confSuivant.top();
                     confSuivant.pop();
                     
-                    if(etatVisite.count(candidat.etat) != 0){
+                    if(etatVisite.find(candidat.etat) != etatVisite.end()){
                         continue;
                     }
 
                     etatVisite.insert(candidat.etat);
-                    cheminCurr.push_back(candidat.chemin.front());
+                    cheminCurr.push_back(candidat.dir);
                     
                     if(backTrackRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap)){
                         return true;
@@ -911,7 +887,10 @@ namespace sokoban {
 
             /**
              * Principe : 
-             *  BackTracking Limite croissante + heuristique
+             *  Il va chercher la solution optimale au plateau :
+             *  on fixe une limite de profondeur pour le DFS
+             *  On appelle recursivement le parcours en profondeur avec la limite
+             *  Si la branche a une heuristique superieur à la limite on l'abandonne et on retourne false
              */
              Rapport SolverIDAStar::resoudre(const Level& niveau, const Etat& etatInitial){
                 /**
@@ -1000,18 +979,6 @@ namespace sokoban {
                     //empêche de boucler à l'infini
                     return false;
                 }
-                /**
-                 * On utilise une structure plus légère que Node pour stocker nos états avec l'heuristique 
-                 * (évite les insertions inutiles dans un vecteur)
-                 */
-                struct Candidat{
-                    Etat etat;
-                    Direction dir;
-                    int heuristique;
-                    bool operator>(const Candidat& autre) const {
-                        return heuristique > autre.heuristique;
-                    }
-                };
 
                 etatVisite[etatCurr] = profondeurCurr;
                 /**

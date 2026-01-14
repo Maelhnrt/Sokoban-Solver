@@ -4,16 +4,76 @@
 #include <vector>
 #include <string>
 #include <map>
-#include <unordered_map>
 #include <list>
+#include <queue>
+#include <set>
+#include <cmath>
+#include <chrono>
+#include <iostream>
+#include <memory>
+#include <algorithm>
+
+#include <unordered_set>
+#include <unordered_map>
+
+#include "../include/Solver.h"
+#include "../include/Zobrist.h"
 #include "Level.h"      
 #include "Etat.h"      
 #include "Direction.h"  
+
 
 namespace sokoban {
     /**
     * OUTILS COMMUNS
     */
+   static Zobrist g_zobrist;
+
+    struct EtatHash {
+        std::size_t operator()(const Etat& e) const {
+            return g_zobrist.hash(e);
+        }
+    };
+
+    struct Node {
+        Etat etat;
+        int cout_g; // cout reel depuis le depart
+        int cout_h; // heuristique (estimation)
+        int cout_f; // f = g + h
+
+        std::shared_ptr<Node> parent;
+        std::vector<Direction> sequenceActions;
+        std::vector<Direction> chemin;
+
+        // comparaison cout f
+        bool operator>(const Node& other) const {
+            return cout_f > other.cout_f;
+        }
+    };
+    /**
+     * On utilise une structure plus légère que Node pour stocker nos états avec l'heuristique 
+     * (évite les insertions inutiles dans un vecteur)
+     */
+    struct Candidat{
+        Etat etat;
+        Direction dir;
+        int heuristique;
+        bool operator>(const Candidat& autre) const {
+            return heuristique > autre.heuristique;
+        }
+    };
+    
+    using NodePtr = std::shared_ptr<Node>;
+
+    struct CompareNodePtr {
+        bool operator()(const NodePtr& a, const NodePtr& b) const {
+            return a->cout_f > b->cout_f;
+        }
+    };
+    struct WalkResult {
+        bool possible;
+        std::vector<Direction> chemin;
+    };
     using DistanceMap = std::vector<std::vector<int>>;
     /**
      * Structure pour stocker les etats de chaque algo
@@ -69,7 +129,7 @@ namespace sokoban {
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
             Rapport resoudreLim(const Level& niveau, const Etat& etatInitial);
         private:
-            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::set<Etat> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
+            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::unordered_set<Etat, EtatHash> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
     };
 
     class SolverIDAStar : public Solver {
