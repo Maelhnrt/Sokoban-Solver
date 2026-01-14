@@ -770,7 +770,8 @@ namespace sokoban {
                  * On initalise les variable pour la fonction recurssive
                  */
                 std::unordered_set<Etat,EtatHash> etatVisite;
-                std::list<Direction> cheminCurr;
+                std::vector<Direction> cheminCurr;
+                cheminCurr.reserve(2000);
                 DistanceMap dMap = precalculerDistances(niveau);
 
                 Rapport res;
@@ -813,7 +814,7 @@ namespace sokoban {
              */
             bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, 
                 std::unordered_set<Etat, EtatHash> &etatVisite, 
-                std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
+                std::vector<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
 
 
                 noeudExplore++;
@@ -831,8 +832,8 @@ namespace sokoban {
                 /**
                  * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
                  */
-                std::vector<Candidat> confSuivant;
-                confSuivant.reserve(4);
+                std::array<Candidat, 4> confSuivant;
+                int nbCandidat = 0;
                 static const Direction dir[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
                 /**
                  * Pour toutes les directions on regarde la prochaine configuration du plateau
@@ -854,22 +855,15 @@ namespace sokoban {
                     if(estBloque(niveau, currMove.nouvelEtat)){
                         continue;
                     }
-                    Candidat newConf;
-                    newConf.etat = currMove.nouvelEtat;
-                    newConf.dir = i;
-                    newConf.heuristique = hManhattanWall(newConf.etat, dMap);
-
-                    confSuivant.push_back(newConf);
+                    confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
+                    confSuivant[nbCandidat].dir = i;
+                    confSuivant[nbCandidat].aPousse = currMove.aPousse;
+                    confSuivant[nbCandidat].heuristique = hManhattanWall(confSuivant[nbCandidat].etat, dMap);
+                    nbCandidat++;
                 }
-                std::sort(confSuivant.begin(), confSuivant.end(), [](const Candidat& a, const Candidat& b) {
-                    return a.heuristique < b.heuristique;
-                });
-                /**
-                 * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
-                 * 
-                 */
-                for(auto& cand : confSuivant){
-                    
+                std::sort(confSuivant.begin(), confSuivant.begin() + nbCandidat);
+                for(int k = 0; k < nbCandidat; k++){
+                    auto& cand = confSuivant[k];
                     if(etatVisite.find(cand.etat) != etatVisite.end()){
                         continue;
                     }
@@ -908,9 +902,11 @@ namespace sokoban {
                 /**
                  * Boucle limite croissante
                  */
-                std::map  <Etat, int> etatVisite;
-                std::list<Direction> cheminCurr;
-                for(int i = 0; i < 200; i+= 3){
+                std::unordered_map <Etat, int, EtatHash> etatVisite;
+                std::vector<Direction> cheminCurr;
+                cheminCurr.reserve(2000);
+                int i_depart = hManhattanWall(etatInitial, dMap);
+                for(int i = i_depart; i < 200; i++){
                     etatVisite.clear();
                     cheminCurr.clear();
                     /**
@@ -946,7 +942,11 @@ namespace sokoban {
             /**
              * Appel recurssif du IDAStars
              */
-            bool SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
+            bool SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, 
+                std::unordered_map<Etat, int, EtatHash> &etatVisite, 
+                std::vector<Direction> &cheminCurr, 
+                int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
+
                 noeudExplore++;
                 /**
                  * Condition de fin de la récursion
@@ -965,7 +965,7 @@ namespace sokoban {
                 /**
                  * Si on est déjà passé par cet état dans un chemin plus court ou egal --> Branche inutile
                  */
-                if (etatVisite.count(etatCurr)) {
+                if (etatVisite.find(etatCurr) != etatVisite.end()) {
                     
                     if (etatVisite[etatCurr] <= profondeurCurr) {
                         return false;
@@ -980,7 +980,7 @@ namespace sokoban {
                 /**
                  * Limite du nombre de noeuds exploré --> Pas de solution trouvée
                  */
-                if(noeudExplore > 100000){
+                if(noeudExplore > 10500000){
                     //empêche de boucler à l'infini
                     return false;
                 }
@@ -989,8 +989,9 @@ namespace sokoban {
                 /**
                  * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
                  */
-                std::priority_queue<Candidat, std::vector<Candidat>, std::greater<Candidat>> confSuivant;
+                std::array<Candidat, 4> confSuivant;
                 std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                int nbCandidat = 0;
                 /**
                  * Pour toutes les directions on regarde la prochaine configuration du plateau
                  */
@@ -1002,26 +1003,25 @@ namespace sokoban {
                      *  la configuration n'a pas déjà été exploré
                      *  la configuration n'est pas bloquante
                      */
-                    if(currMove.valide && !estBloque(niveau, currMove.nouvelEtat)){
-
-                        Candidat newConf;
-                        newConf.etat = currMove.nouvelEtat;
-                        newConf.dir = i;
-                        newConf.heuristique = hManhattanWall(newConf.etat, dMap);
-
-                        confSuivant.push(newConf);
+                    if(!currMove.valide){
+                        continue;
                     }
+                    if(estBloque(niveau, currMove.nouvelEtat)){
+                        continue;
+                    }
+                    confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
+                    confSuivant[nbCandidat].dir = i;
+                    confSuivant[nbCandidat].heuristique = hManhattanWall(confSuivant[nbCandidat].etat, dMap);
+                    confSuivant[nbCandidat].aPousse = currMove.aPousse;
+                    nbCandidat++;
                 }
+                std::sort(confSuivant.begin(), confSuivant.begin() + nbCandidat);
                 /**
                  * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
                  */
-                while(!confSuivant.empty()){
-                    Candidat candidat;
-                    candidat = confSuivant.top();
-                    confSuivant.pop();
-
-                    cheminCurr.push_back(candidat.dir);
-                    if(idaStarRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
+                for(int k = 0; k < nbCandidat; k++){
+                    cheminCurr.push_back(confSuivant[k].dir);
+                    if(idaStarRec(niveau, confSuivant[k].etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
                         return true;
                     }
                     

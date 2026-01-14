@@ -12,7 +12,7 @@
 #include <iostream>
 #include <memory>
 #include <algorithm>
-
+#include <array>
 #include <unordered_set>
 #include <unordered_map>
 
@@ -57,12 +57,23 @@ namespace sokoban {
     struct Candidat{
         Etat etat;
         Direction dir;
+        bool aPousse;
         int heuristique;
+        bool operator<(const Candidat& autre) const {
+            if (heuristique != autre.heuristique) {
+                return heuristique < autre.heuristique;
+            }
+          
+            return aPousse > autre.aPousse;
+        }
         bool operator>(const Candidat& autre) const {
+        if (heuristique != autre.heuristique) {
             return heuristique > autre.heuristique;
+            }
+            return aPousse < autre.aPousse;
         }
     };
-    
+
     using NodePtr = std::shared_ptr<Node>;
 
     struct CompareNodePtr {
@@ -129,14 +140,19 @@ namespace sokoban {
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
             Rapport resoudreLim(const Level& niveau, const Etat& etatInitial);
         private:
-            bool backTrackRec(const Level& niveau, const Etat& etatCurr, std::unordered_set<Etat, EtatHash> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
+            bool backTrackRec(const Level& niveau, const Etat& etatCurr, 
+                std::unordered_set<Etat, EtatHash> &etatVisite, 
+                std::vector<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap);
     };
 
     class SolverIDAStar : public Solver {
         public:
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
         private:
-            bool idaStarRec(const Level& niveau, const Etat& etatCurr, std::map<Etat, int> &etatVisite, std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap, int profondeurCurr, int limite);
+            bool idaStarRec(const Level& niveau, const Etat& etatCurr, 
+                std::unordered_map<Etat, int, EtatHash> &etatVisite, 
+                std::vector<Direction> &cheminCurr, int& noeudExplore, 
+                const DistanceMap& dMap, int profondeurCurr, int limite);
     };
 
 
