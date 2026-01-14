@@ -818,7 +818,7 @@ namespace sokoban {
 
 
                 noeudExplore++;
-                if(noeudExplore > 1000000){
+                if(noeudExplore > 100000){
                     //empêche de boucler à l'infini
                     return false;
                 }
@@ -905,14 +905,15 @@ namespace sokoban {
                 std::unordered_map <Etat, int, EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
-                int i_depart = hManhattanWall(etatInitial, dMap);
-                for(int i = i_depart; i < 200; i++){
+                int limite = hManhattanWall(etatInitial, dMap);
+                while(limite < 200){
                     etatVisite.clear();
                     cheminCurr.clear();
                     /**
                      * Cas où l'algo réussis
                      */
-                    if(idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, i)){
+                    int resultat = idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, limite);
+                    if(resultat == -1){
                         res.resolu = true;
                         res.nbActions = cheminCurr.size();
                         for(const auto& dir : cheminCurr){
@@ -923,6 +924,10 @@ namespace sokoban {
                         res.tempsExecution = diff.count();
                         return res;
                     }
+                    if(resultat == INT16_MAX){
+                        break;
+                    }
+                    limite = resultat;
                 }
                 /**
                  * Cas où l'algo échoue
@@ -942,7 +947,7 @@ namespace sokoban {
             /**
              * Appel recurssif du IDAStars
              */
-            bool SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, 
+            int SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, 
                 std::unordered_map<Etat, int, EtatHash> &etatVisite, 
                 std::vector<Direction> &cheminCurr, 
                 int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
@@ -953,14 +958,15 @@ namespace sokoban {
                  *  Si l'état courant est l'objectif on retourne vrai
                  */
                 int h = hManhattanWall(etatCurr, dMap);
+                int f = profondeurCurr + h;
                 if(h == 0){
-                    return true;
+                    return -1;
                 }
                 /**
                  * Si l'heuristique est superieur à la limit --> Branche inutile
                  */
                 if(profondeurCurr + h > limite){
-                    return false;
+                    return f;
                 }
                 /**
                  * Si on est déjà passé par cet état dans un chemin plus court ou egal --> Branche inutile
@@ -968,21 +974,15 @@ namespace sokoban {
                 if (etatVisite.find(etatCurr) != etatVisite.end()) {
                     
                     if (etatVisite[etatCurr] <= profondeurCurr) {
-                        return false;
+                        return INT16_MAX;
                     }
-                }
-                /**
-                 * Si la longueur atteint la limite on abandonne --> Pas de solution trouvée
-                 */
-                if(limite == profondeurCurr){
-                    return false;
                 }
                 /**
                  * Limite du nombre de noeuds exploré --> Pas de solution trouvée
                  */
-                if(noeudExplore > 10500000){
+                if(noeudExplore > 500000){
                     //empêche de boucler à l'infini
-                    return false;
+                    return INT16_MAX;
                 }
 
                 etatVisite[etatCurr] = profondeurCurr;
@@ -1019,15 +1019,19 @@ namespace sokoban {
                 /**
                  * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
                  */
+                int minDepassement = INT16_MAX;
                 for(int k = 0; k < nbCandidat; k++){
                     cheminCurr.push_back(confSuivant[k].dir);
-                    if(idaStarRec(niveau, confSuivant[k].etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite)){
-                        return true;
+                    int resEnfant = idaStarRec(niveau, confSuivant[k].etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite);
+                    if(resEnfant == -1){
+                        return -1;
                     }
-                    
+                    if(resEnfant < minDepassement){
+                        minDepassement = resEnfant;
+                    }
                     cheminCurr.pop_back();
                 }
-                return false;
+                return minDepassement;
             }
 
 
