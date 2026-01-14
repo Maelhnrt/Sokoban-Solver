@@ -1,31 +1,6 @@
 #include "../include/Solver.h"
-#include "../include/Zobrist.h"
-#include <queue>
-#include <list>
-#include <set>
-#include <vector>
-#include <map>
-#include <cmath>
-#include <chrono>
-#include <iostream>
-#include <unordered_set>
-#include <unordered_map>
-#include <memory>
-#include <algorithm>
-#include <mutex>//pour la synchronisaton 
 
 namespace sokoban {
-
-    static Zobrist g_zobrist;
-    // g_zobrist est une variable globale partagée par les solveurs.
-    // Si BFS et A* essaient de l'initialiser en même temps -> Crash donc utilisation de mutex
-    static std::mutex zobristMutex;
-
-    struct EtatHash {
-        std::size_t operator()(const Etat& e) const {
-            return g_zobrist.hash(e);
-        }
-    };
 
     // ===================================================
     //                  OUTILS ET DISTANCES
@@ -769,6 +744,10 @@ namespace sokoban {
                 /**
                  * On initalise les variable pour la fonction recurssive
                  */
+                {
+                    std::lock_guard<std::mutex> lock(zobristMutex);
+                    g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+                }
                 std::unordered_set<Etat,EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
@@ -896,6 +875,10 @@ namespace sokoban {
                  * On initalise les variable pour la fonction recurssive
                  */
                 auto tStart = std::chrono::high_resolution_clock::now();
+                {
+                    std::lock_guard<std::mutex> lock(zobristMutex);
+                    g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+                }
                 DistanceMap dMap = precalculerDistances(niveau);
                 Rapport res;
                 res.nomAlgo = "IDA*";  

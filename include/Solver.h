@@ -16,6 +16,8 @@
 #include <unordered_set>
 #include <unordered_map>
 
+#include <mutex>//pour la synchronisaton 
+
 #include "../include/Solver.h"
 #include "../include/Zobrist.h"
 #include "Level.h"      
@@ -29,6 +31,9 @@ namespace sokoban {
     */
    static Zobrist g_zobrist;
 
+    // g_zobrist est une variable globale partagée par les solveurs.
+    // Si BFS et A* essaient de l'initialiser en même temps -> Crash donc utilisation de mutex
+    static std::mutex zobristMutex;
     struct EtatHash {
         std::size_t operator()(const Etat& e) const {
             return g_zobrist.hash(e);
