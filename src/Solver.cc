@@ -815,7 +815,7 @@ namespace sokoban {
                 std::unordered_set<Etat, EtatHash> &etatVisite, 
                 std::list<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
 
-                    
+
                 noeudExplore++;
                 if(noeudExplore > 1000000){
                     //empêche de boucler à l'infini
@@ -831,12 +831,13 @@ namespace sokoban {
                 /**
                  * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
                  */
-                std::priority_queue<Candidat, std::vector<Candidat>, std::greater<Candidat>> confSuivant;
-                std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+                std::vector<Candidat> confSuivant;
+                confSuivant.reserve(4);
+                static const Direction dir[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
                 /**
                  * Pour toutes les directions on regarde la prochaine configuration du plateau
                  */
-                for(Direction i : dir){
+                for(const auto& i : dir){
                     MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
                     /**
                      * On insert seulement si : 
@@ -844,35 +845,39 @@ namespace sokoban {
                      *  la configuration n'a pas déjà été exploré
                      *  la configuration n'est pas bloquante
                      */
-                    if(currMove.valide 
-                    && etatVisite.find(currMove.nouvelEtat) == etatVisite.end()
-                    && !estBloque(niveau, currMove.nouvelEtat)){
-
-                        Candidat newConf;
-                        newConf.etat = currMove.nouvelEtat;
-                        newConf.dir = i;
-                        newConf.heuristique = hManhattanWall(newConf.etat, dMap);
-
-                        confSuivant.push(newConf);
+                    if(!currMove.valide){
+                        continue;
                     }
+                    if(etatVisite.find(currMove.nouvelEtat) != etatVisite.end()){
+                        continue;
+                    }
+                    if(estBloque(niveau, currMove.nouvelEtat)){
+                        continue;
+                    }
+                    Candidat newConf;
+                    newConf.etat = currMove.nouvelEtat;
+                    newConf.dir = i;
+                    newConf.heuristique = hManhattanWall(newConf.etat, dMap);
+
+                    confSuivant.push_back(newConf);
                 }
+                std::sort(confSuivant.begin(), confSuivant.end(), [](const Candidat& a, const Candidat& b) {
+                    return a.heuristique < b.heuristique;
+                });
                 /**
                  * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
                  * 
                  */
-                while(!confSuivant.empty()){
-                    Candidat candidat;
-                    candidat = confSuivant.top();
-                    confSuivant.pop();
+                for(auto& cand : confSuivant){
                     
-                    if(etatVisite.find(candidat.etat) != etatVisite.end()){
+                    if(etatVisite.find(cand.etat) != etatVisite.end()){
                         continue;
                     }
 
-                    etatVisite.insert(candidat.etat);
-                    cheminCurr.push_back(candidat.dir);
+                    etatVisite.insert(cand.etat);
+                    cheminCurr.push_back(cand.dir);
                     
-                    if(backTrackRec(niveau, candidat.etat, etatVisite, cheminCurr, noeudExplore, dMap)){
+                    if(backTrackRec(niveau, cand.etat, etatVisite, cheminCurr, noeudExplore, dMap)){
                         return true;
                     }
                     
