@@ -16,6 +16,7 @@
 #include <SFML/System.hpp> 
 #include <memory>
 #include <string>
+#include <future> //programmation asynchrone
 
 namespace sokoban {
 
@@ -87,6 +88,18 @@ private:
     
     static void ecrireMessageSolver(Rapport r, sf::RectangleShape &rect, std::string &msg);
     void cliqueBoutonAlgo(Rapport r, sf::RectangleShape &rect, sf::Vector2f souris);
+
+    bool calculEnCours_ = false; 
+    
+    // Stockage des calculs parallèles
+    std::future<Rapport> f_bfs_;
+    std::future<Rapport> f_astar_;
+    std::future<Rapport> f_bt_;
+    std::future<Rapport> f_ida_;
+    std::future<Rapport> f_greedy_;
+
+    // Fonction pour rafraichir l'affichage dynamique
+    void rafraichirTexteComparatif();
 public:
     /**
      * Afficher le niveau

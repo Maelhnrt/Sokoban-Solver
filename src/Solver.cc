@@ -12,10 +12,14 @@
 #include <unordered_map>
 #include <memory>
 #include <algorithm>
+#include <mutex>//pour la synchronisaton 
 
 namespace sokoban {
 
     static Zobrist g_zobrist;
+    // g_zobrist est une variable globale partagée par les solveurs.
+    // Si BFS et A* essaient de l'initialiser en même temps -> Crash donc utilisation de mutex
+    static std::mutex zobristMutex;
 
     struct EtatHash {
         std::size_t operator()(const Etat& e) const {
@@ -626,8 +630,12 @@ namespace sokoban {
 
     Rapport SolverAStar::resoudre(const Level& niveau, const Etat& etatInitial) {
         auto tStart = std::chrono::high_resolution_clock::now();
-        g_zobrist.init(niveau.getWidth(), niveau.getHeight());
 
+        {// On verrouille l'accès : Si un autre (ex: BFS) utilise déjà zobristMutex,
+            //mis en pause ici jusqu'à ce que ce soit libre.
+            std::lock_guard<std::mutex> lock(zobristMutex);
+            g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+        }
         auto isSafeGrid = construireSafeMap(niveau);
         int w = niveau.getWidth();
 
@@ -792,7 +800,7 @@ namespace sokoban {
                 std::set<Etat> etatVisite;
                 std::list<Direction> cheminCurr;
                 DistanceMap dMap = precalculerDistances(niveau);
-                
+
                 Rapport res;
                 res.nomAlgo = "BT";
 
@@ -912,8 +920,7 @@ namespace sokoban {
                 auto tStart = std::chrono::high_resolution_clock::now();
                 DistanceMap dMap = precalculerDistances(niveau);
                 Rapport res;
-                res.nomAlgo = "IDA*";
-                
+                res.nomAlgo = "IDA*";  
                 /**
                  * Boucle limite croissante
                  */
@@ -1070,7 +1077,10 @@ namespace sokoban {
         int maxNodes = 5000000;
 
         // Initialisations (Deadlocks  Zobrist  Distances)
-        g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+        {
+            std::lock_guard<std::mutex> lock(zobristMutex);
+            g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+        }
         auto deadlockMap = construireDeadlockMap(niveau);
         DistanceMap dMap = precalculerDistances(niveau); 
 

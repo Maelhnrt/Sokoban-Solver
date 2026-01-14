@@ -4,46 +4,47 @@
 #include <sstream>
 #include <iostream>
 
-namespace sokoban {
+namespace sokoban
+{
 
-    static std::string nomNiveau(int index) {
+    static std::string nomNiveau(int index)
+    {
         std::ostringstream oss;
         oss << "./Niveau/" << std::setw(2) << std::setfill('0') << index << ".txt";
         return oss.str();
     }
 
-    JeuScene::JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window)
+    JeuScene::JeuScene(int niveau, ChangementScene &m, AffichageGraphique &gfx, sf::RenderWindow &window)
 
         : niveau_(niveau),
           fenetreJeu(window),
           progression_("sauvegarde/progression.txt", "sauvegarde/scores.txt"),
           manager_(m),
-          gfx_(gfx), 
+          gfx_(gfx),
           showPopup_(false),
           animationEnCours_(false),
           indexSolution_(0)
+    {
+
+        if (!chargerNiveau(niveau_))
         {
-        
-        if (!chargerNiveau(niveau_)) {
             manager_.changerScene(SceneType::Menu, 0);
             return;
         }
 
-
-        if (!font_.loadFromFile("asset/police/Minecraft.ttf")) {
+        if (!font_.loadFromFile("asset/police/Minecraft.ttf"))
+        {
             std::cerr << "ERREUR : Impossible de charger une police !" << std::endl;
         }
 
         // Config texte Bloqué
-        texteBloque_.setFont(font_); // Ta police Minecraft
+        texteBloque_.setFont(font_); //police Minecraft
         texteBloque_.setString("Pas de solution trouvee !");
         texteBloque_.setCharacterSize(40);
         texteBloque_.setFillColor(sf::Color::Red);
         texteBloque_.setOutlineColor(sf::Color::Black);
         texteBloque_.setOutlineThickness(3);
-        // On le centre à peu près
         texteBloque_.setPosition(400, 300);
-
 
         fondPopup_.setSize(sf::Vector2f(800, 600));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
@@ -60,19 +61,19 @@ namespace sokoban {
         rectBoutonAStar_.setSize(sf::Vector2f(200, 50));
         rectBoutonAStar_.setOutlineColor(sf::Color::White);
         rectBoutonAStar_.setOutlineThickness(2);
-        rectBoutonAStar_.setPosition(330, 470); 
+        rectBoutonAStar_.setPosition(330, 470);
 
         texteBoutonAStar_.setFont(font_);
         texteBoutonAStar_.setString("Voir A*");
         texteBoutonAStar_.setCharacterSize(24);
         texteBoutonAStar_.setFillColor(sf::Color::White);
-        texteBoutonAStar_.setPosition(380, 480); 
-        
-        //bouton BackTracking
+        texteBoutonAStar_.setPosition(380, 480);
+
+        // bouton BackTracking
         rectBoutonBackTracking_.setSize(sf::Vector2f(200, 50));
         rectBoutonBackTracking_.setOutlineColor(sf::Color::White);
         rectBoutonBackTracking_.setOutlineThickness(2);
-        rectBoutonBackTracking_.setPosition(550, 470); 
+        rectBoutonBackTracking_.setPosition(550, 470);
 
         texteBoutonBackTracking_.setFont(font_);
         texteBoutonBackTracking_.setString("Voir BT");
@@ -80,7 +81,7 @@ namespace sokoban {
         texteBoutonBackTracking_.setFillColor(sf::Color::White);
         texteBoutonBackTracking_.setPosition(560, 480);
 
-        //boutons BFS
+        // boutons BFS
         rectBoutonBFS_.setSize(sf::Vector2f(200, 50));
         rectBoutonBFS_.setOutlineColor(sf::Color::White);
         rectBoutonBFS_.setOutlineThickness(2);
@@ -91,12 +92,12 @@ namespace sokoban {
         texteBoutonBFS_.setCharacterSize(24);
         texteBoutonBFS_.setFillColor(sf::Color::White);
         texteBoutonBFS_.setPosition(780, 480);
-        
-        //bouton IDAStar
+
+        // bouton IDAStar
         rectBoutonIDAStar_.setSize(sf::Vector2f(200, 50));
         rectBoutonIDAStar_.setOutlineColor(sf::Color::White);
         rectBoutonIDAStar_.setOutlineThickness(2);
-        rectBoutonIDAStar_.setPosition(330, 540); 
+        rectBoutonIDAStar_.setPosition(330, 540);
 
         texteBoutonIDAStar_.setFont(font_);
         texteBoutonIDAStar_.setString("Voir IDA*");
@@ -108,7 +109,7 @@ namespace sokoban {
         rectBoutonGreedy_.setSize(sf::Vector2f(200, 50));
         rectBoutonGreedy_.setOutlineColor(sf::Color::White);
         rectBoutonGreedy_.setOutlineThickness(2);
-        rectBoutonGreedy_.setPosition(550, 540); 
+        rectBoutonGreedy_.setPosition(550, 540);
 
         texteBoutonGreedy_.setFont(font_);
         texteBoutonGreedy_.setString("Voir Greedy");
@@ -116,124 +117,132 @@ namespace sokoban {
         texteBoutonGreedy_.setFillColor(sf::Color::White);
         texteBoutonGreedy_.setPosition(560, 550);
 
-        //affichage instruction interface solver
+        // affichage instruction interface solver
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
         texteInstruction_.setString("Echap : Fermer");
         texteInstruction_.setPosition(360, 600);
-        
-        //affichage bouton indice en bas à gacuhe
+
+        // affichage bouton indice en bas à gacuhe
         rectBoutonIndice_.setSize(sf::Vector2f(200, 50));
         rectBoutonIndice_.setFillColor(sf::Color(230, 220, 100));
         rectBoutonIndice_.setOutlineColor(sf::Color::White);
         rectBoutonIndice_.setOutlineThickness(2);
-        rectBoutonIndice_.setPosition(10, 660); 
+        rectBoutonIndice_.setPosition(10, 660);
 
         texteBoutonIndice_.setFont(font_);
         texteBoutonIndice_.setString("Indice");
         texteBoutonIndice_.setCharacterSize(24);
         texteBoutonIndice_.setFillColor(sf::Color(30, 30, 30));
         texteBoutonIndice_.setPosition(60, 670);
-        
-        //affichage info coup et retour arrière en heut à droite
+
+        // affichage info coup et retour arrière en heut à droite
         std::string txtCoup = "Coup: " + std::to_string(game_->getNbCoups());
         std::string txtRetour = "Retour: " + std::to_string(game_->getNbAnnulations());
         texteCoup_.setFont(font_);
         texteCoup_.setString(txtCoup);
-        //texteCoup_.setCharacterSize(24);
+        // texteCoup_.setCharacterSize(24);
         texteCoup_.setFillColor(sf::Color::White);
         texteCoup_.setPosition(400, 670);
 
         texteRetour_.setFont(font_);
         texteRetour_.setString(txtRetour);
-        //texteRetour_.setCharacterSize(24);
+        // texteRetour_.setCharacterSize(24);
         texteRetour_.setFillColor(sf::Color::White);
         texteRetour_.setPosition(225, 670);
-        
     }
-    void JeuScene::lancerSolver() {
-        texteResultat_.setString("Calcul des solutions en cours...");
+    void JeuScene::lancerSolver()
+    {
         showPopup_ = true;
+        calculEnCours_ = true;
+        texteResultat_.setString("Calculs en cours... Veuillez patienter.");
 
-        // On force l'affichage du message d'attente immédiatement
-        if (gfx_.getWindow()) {
-            gfx_.getWindow()->draw(fondPopup_);
-            gfx_.getWindow()->draw(texteResultat_);
-            gfx_.getWindow()->display();
-        }
-        
-        //Lancer BFS
-        SolverBFS solverBFS;
-        rapportBFS_ = solverBFS.resoudre(game_->getLevel(), game_->getEtat());
+        // rapports = "En cours" pour l'affichage
+        auto resetRapport = [](Rapport &r, std::string nom)
+        {
+            r.nomAlgo = nom + " (Calcul...)";
+            r.resolu = false;
+            r.nbActions = 0;
+            r.tempsExecution = 0.0;
+        };
 
-        //Lancer A*
-        SolverAStar solverAStar;
-        rapportAStar_ = solverAStar.resoudre(game_->getLevel(), game_->getEtat());
+        resetRapport(rapportBFS_, "BFS");
+        resetRapport(rapportAStar_, "A*");
+        resetRapport(rapportBackTracking_, "BackTracking");
+        resetRapport(rapportIDAStar_, "IDA*");
+        resetRapport(rapportGreedy_, "Greedy");
 
-        //Lancer BackTracking
-        SolverBackTracking SolverBackTracking;
-        rapportBackTracking_ = SolverBackTracking.resoudre(game_->getLevel(), game_->getEtat());
+        // On affiche immédiatement l'état "gris" (en attente)
+        rafraichirTexteComparatif();
 
-        //Lancer IDAStar
-        SolverIDAStar SolverIDAStar;
-        rapportIDAStar_ = SolverIDAStar.resoudre(game_->getLevel(), game_->getEtat());
+        // on lance en Arrière-Plan(async)
+        // On copie l'état du jeu game_->getEtat()) pour éviter que le joueur ne modifie le jeu pendant le calcul
+        Etat etatFige = game_->getEtat();
+        Level nivFige = game_->getLevel();
 
-        //Lancer Greedy
-        SolverGreedy solverGreedy;
-        rapportGreedy_ = solverGreedy.resoudre(game_->getLevel(), game_->getEtat());
+        f_bfs_ = std::async(std::launch::async, [nivFige, etatFige]()
+                            { 
+            SolverBFS s; return s.resoudre(nivFige, etatFige); });
 
-        std::map<sf::RectangleShape*, Rapport> tabRectRapport;
-        tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
-        tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
-        tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
-        tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
-        tabRectRapport.insert({&rectBoutonGreedy_, rapportGreedy_});
+        f_astar_ = std::async(std::launch::async, [nivFige, etatFige]()
+                              { 
+            SolverAStar s; return s.resoudre(nivFige, etatFige); });
 
-        /**
-         * Affichage interface des solveurs
-         */
-        std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
-        texteResultat_.setString(msg);
+        f_bt_ = std::async(std::launch::async, [nivFige, etatFige]()
+                           { 
+            SolverBackTracking s; return s.resoudre(nivFige, etatFige); });
 
-        for (auto& [rect, rapport] : tabRectRapport) {
-            ecrireMessageSolver(rapport, *rect, msg);
-        }
+        f_ida_ = std::async(std::launch::async, [nivFige, etatFige]()
+                            { 
+            SolverIDAStar s; return s.resoudre(nivFige, etatFige); });
 
-        texteResultat_.setString(msg);
+        f_greedy_ = std::async(std::launch::async, [nivFige, etatFige]()
+                               { 
+            SolverGreedy s; return s.resoudre(nivFige, etatFige); });
     }
-    void JeuScene::gererEvenement(sf::Event& event) {
-        if (showPopup_) {
-            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape){
-                    showPopup_ = false;
-                }
 
-            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+    void JeuScene::gererEvenement(sf::Event &event)
+    {
+        if (showPopup_)
+        {
+            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
+            {
+                showPopup_ = false;
+            }
+
+            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+            {
                 sf::Vector2i pixelPos(event.mouseButton.x, event.mouseButton.y);
                 sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
 
-                std::map<sf::RectangleShape*, Rapport> tabRectRapport;
+                std::map<sf::RectangleShape *, Rapport> tabRectRapport;
                 tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
                 tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
                 tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
                 tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
                 tabRectRapport.insert({&rectBoutonGreedy_, rapportGreedy_});
 
-                for (auto& [rect, rapport] : tabRectRapport) {
+                for (auto &[rect, rapport] : tabRectRapport)
+                {
                     cliqueBoutonAlgo(rapport, *rect, souris);
                 }
             }
-            return; 
-    }
+            return;
+        }
         /**
          * Si le bouton indice est survolé
          */
-        if(event.type == sf::Event::MouseMoved){
+        if (event.type == sf::Event::MouseMoved)
+        {
             sf::Vector2f mousePos(event.mouseMove.x, event.mouseMove.y);
-            if(rectBoutonIndice_.getGlobalBounds().contains(mousePos)){
+            if (rectBoutonIndice_.getGlobalBounds().contains(mousePos))
+            {
                 rectBoutonIndice_.setFillColor(sf::Color(250, 240, 130));
                 texteBoutonIndice_.setFillColor(sf::Color::Black);
-            }else{
+            }
+            else
+            {
                 rectBoutonIndice_.setFillColor(sf::Color(230, 220, 100));
                 texteBoutonIndice_.setFillColor(sf::Color(30, 30, 30));
             }
@@ -241,75 +250,133 @@ namespace sokoban {
         /**
          * Si le bouton indice est cliqué
          */
-        if(event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left){
+        if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+        {
             sf::Vector2f mousePos((float)event.mouseButton.x, (float)event.mouseButton.y);
-            if(rectBoutonIndice_.getGlobalBounds().contains(mousePos)){
+            if (rectBoutonIndice_.getGlobalBounds().contains(mousePos))
+            {
                 gererBoutonIndice();
             }
         }
-        if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::H) {
+        if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::H)
+        {
             lancerSolver();
             return;
         }
 
-        if (!game_) return;
+        if (!game_)
+            return;
         Input::Resultat res = input_.lire(event);
 
-        switch(res.action) {
-            case Input::Action::Deplacement:
-                game_->deplacerJoueur(res.direction);
-                mettreAJourCoup();
-                break;
-            case Input::Action::Annuler:
-                game_->annuler();
-                mettreAJourRetourArriere();
-                break;
-            case Input::Action::Quitter:
-                manager_.changerScene(SceneType::Menu);
-                break;
-            default:
-                break;
+        switch (res.action)
+        {
+        case Input::Action::Deplacement:
+            game_->deplacerJoueur(res.direction);
+            mettreAJourCoup();
+            break;
+        case Input::Action::Annuler:
+            game_->annuler();
+            mettreAJourRetourArriere();
+            break;
+        case Input::Action::Quitter:
+            manager_.changerScene(SceneType::Menu);
+            break;
+        default:
+            break;
         }
     }
-    
-    
 
-    void JeuScene::mettreAJour() {
-        if (!game_) return;
+    void JeuScene::mettreAJour()
+    {
+        if (!game_)
+            return;
 
-        if (animationEnCours_) {
-            if (timerAnimation_.getElapsedTime().asSeconds() > 0.15f) {
-                if (indexSolution_ < (int)solution_.size()) {
+        //gestion asynchrone
+        if (showPopup_ && calculEnCours_)
+        {
+            bool unChangement = false;
+            auto timeout = std::chrono::seconds(0); 
+
+            // Vérifie si BFS a fini
+            if (f_bfs_.valid() && f_bfs_.wait_for(timeout) == std::future_status::ready)
+            {
+                rapportBFS_ = f_bfs_.get();
+                unChangement = true;
+            }
+            // Vérifie si A* a fini
+            if (f_astar_.valid() && f_astar_.wait_for(timeout) == std::future_status::ready)
+            {
+                rapportAStar_ = f_astar_.get();
+                unChangement = true;
+            }
+            // Vérifie si BackTracking a fini
+            if (f_bt_.valid() && f_bt_.wait_for(timeout) == std::future_status::ready)
+            {
+                rapportBackTracking_ = f_bt_.get();
+                unChangement = true;
+            }
+            // Vérifie si IDA* a fini
+            if (f_ida_.valid() && f_ida_.wait_for(timeout) == std::future_status::ready)
+            {
+                rapportIDAStar_ = f_ida_.get();
+                unChangement = true;
+            }
+            // Vérifie si Greedy a fini
+            if (f_greedy_.valid() && f_greedy_.wait_for(timeout) == std::future_status::ready)
+            {
+                rapportGreedy_ = f_greedy_.get();
+                unChangement = true;
+            }
+
+            if (unChangement)
+            {
+                rafraichirTexteComparatif();
+            }
+        }
+
+        if (animationEnCours_)
+        {
+            if (timerAnimation_.getElapsedTime().asSeconds() > 0.15f)
+            {
+                if (indexSolution_ < (int)solution_.size())
+                {
                     game_->deplacerJoueur(solution_[indexSolution_]);
                     mettreAJourCoup();
                     mettreAJourRetourArriere();
                     indexSolution_++;
                     timerAnimation_.restart();
-                } else {
+                }
+                else
+                {
                     animationEnCours_ = false;
                 }
             }
             return;
         }
 
-        if (game_->estGagne()) {
+        if (game_->estGagne())
+        {
             progression_.sauvegarderProgression(niveau_);
-            int coups = game_->getNbCoups(); 
+            int coups = game_->getNbCoups();
             float temps = chronometre_.getElapsedTime().asSeconds();
             progression_.sauvegarderSiMeilleur(niveau_, coups, temps);
-            
+
             int suivant = niveau_ + 1;
-            if (!chargerNiveau(suivant)) {
+            if (!chargerNiveau(suivant))
+            {
                 manager_.changerScene(SceneType::Menu, 0);
             }
         }
     }
 
-    void JeuScene::dessiner(sf::RenderWindow& window) {
-        if (!game_) return;
+    void JeuScene::dessiner(sf::RenderWindow &window)
+    {
+        if (!game_)
+            return;
         gfx_.afficherPlateau(game_->getEtat(), game_->getLevel());
 
-        if (showPopup_) {
+        if (showPopup_)
+        {
             window.draw(fondPopup_);
             window.draw(texteResultat_);
             window.draw(texteInstruction_);
@@ -328,8 +395,6 @@ namespace sokoban {
 
             window.draw(rectBoutonGreedy_);
             window.draw(texteBoutonGreedy_);
-
-            
         }
         window.draw(rectBoutonIndice_);
         window.draw(texteBoutonIndice_);
@@ -337,7 +402,7 @@ namespace sokoban {
         window.draw(texteCoup_);
         window.draw(texteRetour_);
 
-        //affichage du niveau en haut à gauche
+        // affichage du niveau en haut à gauche
         std::string textNiveau = "Niv " + std::to_string(niveau_);
         sf::Text nb_niv;
         nb_niv.setPosition(1190, 0);
@@ -345,17 +410,20 @@ namespace sokoban {
         nb_niv.setFillColor(sf::Color::White);
         nb_niv.setString(textNiveau);
         window.draw(nb_niv);
-
     }
 
-    bool JeuScene::chargerNiveau(int niveau) {
+    bool JeuScene::chargerNiveau(int niveau)
+    {
         Level lvl;
         Etat etat;
         etat.positionCaisse.clear();
 
-        try {
+        try
+        {
             ChargeurNiveau::charger(nomNiveau(niveau), lvl, etat);
-        } catch (...) {
+        }
+        catch (...)
+        {
             return false;
         }
 
@@ -368,44 +436,25 @@ namespace sokoban {
 
         mettreAJourCoup();
         mettreAJourRetourArriere();
-        
+
         chronometre_.restart();
 
         return true;
     }
-    /**
-     * Ecrit dans msg le message a afficher dans l'interface des solveurs à partir du rapport r 
-     * Change la couleur du boutons pour le solveur selon r
-     * Si r est resolu --> vert
-     * Sinon --> rouge
-     * 
-     * @param Rapport r rapport du solveur
-     * @param &rect rectangle du bouton ddu solveur
-     * @param String &msg message a afficher sur l'interface des solveurs
-     */
-    void JeuScene::ecrireMessageSolver(Rapport r, sf::RectangleShape &rect, std::string &msg){
-        msg += "[ " + r.nomAlgo + " ]";
-        if(r.resolu){
-            msg += " Succes : " + std::to_string(r.nbActions) + " coups | "
-            + std::to_string(r.noeudsExplores) + " noeuds ("
-            + std::to_string(r.tempsExecution).substr(0, 5) + "s)\n";
-            rect.setFillColor(sf::Color(0, 150, 0)); //vert si succès
-        }else {
-            msg += "Echec / Trop long\n";
-            rect.setFillColor(sf::Color(150, 0, 0)); //sinon rouge
-        }
-        msg += "\n";
-    }
+
     /**
      * Ajoute l'evenement cliquer sur les boutons des solveurs
-     * 
+     *
      * @param Rapport r rapport du solveur
      * @param rect rectangle du bouton du solveur
-     * @param souris curseur de la souris 
+     * @param souris curseur de la souris
      */
-    void JeuScene::cliqueBoutonAlgo(Rapport r, sf::RectangleShape &rect, sf::Vector2f souris){
-        if (rect.getGlobalBounds().contains(souris)) {
-            if (r.resolu && rect.getGlobalBounds().contains(souris)) {
+    void JeuScene::cliqueBoutonAlgo(Rapport r, sf::RectangleShape &rect, sf::Vector2f souris)
+    {
+        if (rect.getGlobalBounds().contains(souris))
+        {
+            if (r.resolu && rect.getGlobalBounds().contains(souris))
+            {
                 solution_ = r.chemin;
                 showPopup_ = false;
                 animationEnCours_ = true;
@@ -415,25 +464,29 @@ namespace sokoban {
         }
     }
 
-    void JeuScene::mettreAJourCoup(){
+    void JeuScene::mettreAJourCoup()
+    {
         std::string txt = "Coup: " + std::to_string(game_->getNbCoups());
         texteCoup_.setString(txt);
         fenetreJeu.draw(texteCoup_);
     }
-    void JeuScene::mettreAJourRetourArriere(){
+    void JeuScene::mettreAJourRetourArriere()
+    {
         std::string txt = "Retour: " + std::to_string(game_->getNbAnnulations());
         texteRetour_.setString(txt);
         fenetreJeu.draw(texteRetour_);
     }
 
-    void JeuScene::gererBoutonIndice(){
+    void JeuScene::gererBoutonIndice()
+    {
         SolverAStar solver;
         Etat etatInit = game_->getEtat();
-        
+
         // lancement d'un solveur
         Rapport r = solver.resoudre(game_->getLevel(), etatInit);
 
-        if (r.resolu) {
+        if (r.resolu)
+        {
             Etat curr = etatInit;
             MoveResult mv;
             bool caisseTrouvee = false;
@@ -441,12 +494,16 @@ namespace sokoban {
             std::vector<Direction> c;
             int i = 0;
             // On simule les mouvement jusqu'à ce qu'une caisse soit poussée
-            for (auto dir : r.chemin) {
+            for (auto dir : r.chemin)
+            {
                 mv = Solver::simulerMouvement(game_->getLevel(), curr, dir);
                 c.push_back(r.chemin[i]);
-                if (mv.aPousse) {
-                    for (Position p : mv.nouvelEtat.positionCaisse) {
-                        if (curr.positionCaisse.count(p) == 0) {
+                if (mv.aPousse)
+                {
+                    for (Position p : mv.nouvelEtat.positionCaisse)
+                    {
+                        if (curr.positionCaisse.count(p) == 0)
+                        {
                             posCaisseGhost = p;
                             caisseTrouvee = true;
                             break;
@@ -458,7 +515,8 @@ namespace sokoban {
                 i++;
             }
 
-            if (caisseTrouvee) {
+            if (caisseTrouvee)
+            {
                 solution_ = c;
                 showPopup_ = false;
                 animationEnCours_ = true;
@@ -466,5 +524,46 @@ namespace sokoban {
                 timerAnimation_.restart();
             }
         }
+    }
+
+    void JeuScene::rafraichirTexteComparatif()
+    {
+        std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";
+
+        std::map<sf::RectangleShape *, Rapport> tabRectRapport;
+        tabRectRapport.insert({&rectBoutonAStar_, rapportAStar_});
+        tabRectRapport.insert({&rectBoutonBackTracking_, rapportBackTracking_});
+        tabRectRapport.insert({&rectBoutonBFS_, rapportBFS_});
+        tabRectRapport.insert({&rectBoutonIDAStar_, rapportIDAStar_});
+        tabRectRapport.insert({&rectBoutonGreedy_, rapportGreedy_});
+
+        for (auto &[rect, rapport] : tabRectRapport)
+        {
+            ecrireMessageSolver(rapport, *rect, msg);
+        }
+        texteResultat_.setString(msg);
+    }
+
+    void JeuScene::ecrireMessageSolver(Rapport r, sf::RectangleShape &rect, std::string &msg)
+    {
+        msg += "[ " + r.nomAlgo + " ]";
+
+        // Détection si c'est encore en calcul (basé sur le nom donné dans lancerSolver)
+        if (r.nomAlgo.find("Calcul...") != std::string::npos)
+        {
+            msg += " ... En cours ...\n";
+            rect.setFillColor(sf::Color(100, 100, 100)); // Gris
+        }
+        else if (r.resolu)
+        {
+            msg += " Succes : " + std::to_string(r.nbActions) + " coups | " + std::to_string(r.noeudsExplores) + " noeuds (" + std::to_string(r.tempsExecution).substr(0, 5) + "s)\n";
+            rect.setFillColor(sf::Color(0, 150, 0)); // Vert
+        }
+        else
+        {
+            msg += " Echec / Trop long\n";
+            rect.setFillColor(sf::Color(150, 0, 0)); // Rouge
+        }
+        msg += "\n";
     }
 }
