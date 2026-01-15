@@ -137,11 +137,10 @@ namespace sokoban {
      * Sinon affiche l'écran d'echec/blocage du jeu
      * 
      */
-    void Affichage::afficherFin(bool estGagne, Joueur j, int nbCoup, int nbAnnuler) const {
-        std::string pseudo = j.getPseudo(); 
+    void Affichage::afficherFin(bool estGagne, int nbCoup, int nbAnnuler) const {
 
         if (estGagne) {
-            mvprintw(11, 0, "BRAVO %s, VOUS AVEZ GAGNE !", pseudo.c_str());
+            mvprintw(11, 0, "BRAVO VOUS AVEZ GAGNE !");
             mvprintw(12, 0, "NIVEAU REUSSI EN : %d coup(s)", nbCoup);
             mvprintw(13, 0, "ANNULATIONS : %d", nbAnnuler);
         } else {

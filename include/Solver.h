@@ -34,6 +34,7 @@ namespace sokoban {
     // g_zobrist est une variable globale partagée par les solveurs.
     // Si BFS et A* essaient de l'initialiser en même temps -> Crash donc utilisation de mutex
     static std::mutex zobristMutex;
+    
     struct EtatHash {
         std::size_t operator()(const Etat& e) const {
             return g_zobrist.hash(e);
@@ -119,6 +120,12 @@ namespace sokoban {
         */
         virtual Rapport resoudre(const Level& niveau, const Etat& etatInitial) = 0;
         
+        /**
+         * Permet de simuler un mouvement en générant un etat voisin
+         * Si le personnage avance sans faire de réel changement
+         * C'est à dire pas de poussée de caisse ou pas d'objectif sur sa route
+         * Alors on ne retient pas ses états
+         */
         static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir);
 
         protected:

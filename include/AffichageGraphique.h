@@ -8,7 +8,6 @@
 #include "Level.h"
 #include "Etat.h"
 #include "Position.h"
-#include "Joueur.h"
 
 /**
  * Affichage graphique SFML (aucune logique de jeu ici)
@@ -81,7 +80,7 @@ namespace sokoban {
          * @param nbCoup nombre de déplacement du joueur
          * @param nbAnnuler nombre de fois qu'on a fait le retour
          */
-        void afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler);
+        void afficherFin(bool estGagne, int nbCoup, int nbAnnuler);
     
     private:
         // convertit une position en pixel

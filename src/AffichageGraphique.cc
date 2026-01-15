@@ -165,12 +165,11 @@ namespace sokoban {
         //m_window->display();
     }
 
-    void AffichageGraphique::afficherFin(bool estGagne, const Joueur& j, int nbCoup, int nbAnnuler) {
+    void AffichageGraphique::afficherFin(bool estGagne, int nbCoup, int nbAnnuler) {
         if (!m_window || !m_hasFont) return;
 
         std::string texte;
         texte += estGagne ? "VICTOIRE\n\n" : "ECHEC\n\n";
-        texte += "Joueur : " + j.getPseudo() + "\n";
         texte += "Coups : " + std::to_string(nbCoup) + "\n";
         texte += "Annuler : " + std::to_string(nbAnnuler);
 

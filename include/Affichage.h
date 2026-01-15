@@ -3,7 +3,6 @@
 
 #include "Level.h"
 #include "Etat.h"
-#include "Joueur.h"
 #include "Position.h"
 #include <set>
 #include <iostream>
@@ -33,7 +32,7 @@ namespace sokoban {
              * 
              * @param estGagne vrai si le joueur a mis toutes les caisses à leur place faux si le joueur est coincé
              */
-            void afficherFin(bool estGagne, Joueur j, int nbCoup, int nbAnnuler) const;
+            void afficherFin(bool estGagne, int nbCoup, int nbAnnuler) const;
 
         private:
 

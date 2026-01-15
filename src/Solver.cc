@@ -1,417 +1,28 @@
 #include "../include/Solver.h"
+#include "../include/Zobrist.h"
+#include "../include/Heuristics.h"
+#include "../include/Deadlock.h"
+#include <queue>
+#include <list>
+#include <set>
+#include <vector>
+#include <map>
+#include <cmath>
+#include <chrono>
+#include <iostream>
+#include <unordered_set>
+#include <unordered_map>
+#include <deque>
+#include <memory>
+#include <algorithm>
 
 namespace sokoban {
 
-    // ===================================================
-    //                  OUTILS ET DISTANCES
-    // ===================================================
-    DistanceMap precalculerDistances(const Level& niveau) {
-        int w = niveau.getWidth();
-        int h = niveau.getHeight();
-        DistanceMap distMap(h, std::vector<int>(w, -1));
-
-        std::queue<Position> q;
-
-        for (int y = 0; y < h; ++y) {
-            for (int x = 0; x < w; ++x) {
-                if (niveau.isGoal({x, y})) {
-                    distMap[y][x] = 0;
-                    q.push({x, y});
-                }
-            }
-        }
-
-        int dx[] = {0, 0, -1, 1};
-        int dy[] = {-1, 1, 0, 0};
-
-        while (!q.empty()) {
-            Position curr = q.front();
-            q.pop();
-
-            int distActuelle = distMap[curr.y][curr.x];
-
-            for (int i = 0; i < 4; ++i) {
-                Position voisin = {curr.x + dx[i], curr.y + dy[i]};
-
-                if (niveau.inBounds(voisin) && !niveau.isWall(voisin)) {
-                    if (distMap[voisin.y][voisin.x] == -1) {
-                        distMap[voisin.y][voisin.x] = distActuelle + 1;
-                        q.push(voisin);
-                    }
-                }
-            }
-        }
-        return distMap;
-    }
-    
-    // ===================================================
-    //                DETECTION DEADLOCKS
-    // ===================================================
-
-    bool Solver::isCornerDeadlock(const Level& niveau, Position p) {
-        if (niveau.isGoal(p)) return false;
-
-        auto checkWall = [&](int x, int y) {
-            Position v = {x, y};
-            if (!niveau.inBounds(v)) return true;
-            return niveau.isWall(v);
-        };
-
-        bool wH = checkWall(p.x, p.y - 1);
-        bool wB = checkWall(p.x, p.y + 1);
-        bool wG = checkWall(p.x - 1, p.y);
-        bool wD = checkWall(p.x + 1, p.y);
-        return (wH && wG) || (wH && wD) || (wB && wG) || (wB && wD);
-    }
-
-    bool isWallDeadlock(const Level& niveau, Position p) {
-        if (niveau.isGoal(p)) return false;
-
-        auto isWallSafe = [&](int x, int y) {
-            if (!niveau.inBounds({x, y})) return true;
-            return niveau.isWall({x, y});
-        };
-
-        auto scanDirection = [&](int dx, int dy, int wallDx, int wallDy) {
-            int cx = p.x + dx;
-            int cy = p.y + dy;
-
-            while (!isWallSafe(cx, cy)) {
-                if (niveau.isGoal({cx, cy})) return true;
-
-                if (!isWallSafe(cx + wallDx, cy + wallDy)) return true;
-
-                cx += dx;
-                cy += dy;
-            }
-
-            return false;
-        };
-
-        bool murHaut = isWallSafe(p.x, p.y - 1);
-        bool murBas = isWallSafe(p.x, p.y + 1);
-
-        if (murHaut || murBas) {
-            int wY = murHaut ? -1 : 1;
-
-            bool issueGauche = scanDirection(-1, 0, 0, wY);
-            bool issueDroite = scanDirection(1, 0, 0, wY);
-
-            if (!issueDroite && !issueGauche) return true;
-        }
-
-        bool murGauche = isWallSafe(p.x - 1, p.y);
-        bool murDroite = isWallSafe(p.x + 1, p.y);
-
-        if (murGauche || murDroite) {
-            int wX = murGauche ? -1 : 1;
-
-            bool issueHaut = scanDirection(0, -1, wX, 0);
-            bool issueBas = scanDirection(0, 1, wX, 0);
-
-            if (!issueBas && !issueHaut) return true;
-        }
-
-        return false;
-    }
-
-    bool Solver::estBloque(const Level& niveau, const Etat& e) {
-        for (const auto& c : e.positionCaisse) {
-            if (isCornerDeadlock(niveau, c)) return true;
-
-            if (isWallDeadlock(niveau, c)) return true;
-        }
-
-        auto estOccup = [&](const Position& p) {
-            return niveau.isWall(p) || e.positionCaisse.count(p);
-        };
-
-        auto estCaisseMalPlacee = [&](const Position& p) {
-            if (!niveau.inBounds(p) || niveau.isWall(p)) return false;
-            
-            if (!niveau.isGoal(p)) return true; 
-            
-            return false; 
-        };
-
-        // Vérification des carrés de caisses 2x2
-        for (const auto& c : e.positionCaisse) {
-            int x = c.x;
-            int y = c.y;
-            
-            Position p0 = {x, y};        
-            Position p1 = {x + 1, y};    
-            Position p2 = {x, y + 1};     
-            Position p3 = {x + 1, y + 1}; 
-
-            if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
-
-                if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
-                    estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    static std::vector<std::vector<bool>> construireDeadlockMap(const Level& niveau) {
-        int w = niveau.getWidth();
-        int h = niveau.getHeight();
-        std::vector<std::vector<bool>> deadlocks(h, std::vector<bool>(w, false));
-
-        for (int y = 0; y < h; ++y) {
-            for (int x = 0; x < w; ++x) {
-                Position p = {x, y};
-                if (niveau.isWall(p) || niveau.isGoal(p)) continue;
-
-                bool wH = niveau.isWall({x, y - 1});
-                bool wB = niveau.isWall({x, y + 1});
-                bool wG = niveau.isWall({x - 1, y});
-                bool wD = niveau.isWall({x + 1, y});
-
-                if ((wH && wG) || (wH && wD) || (wB && wG) || (wB && wD)) {
-                    deadlocks[y][x] = true;
-                }
-            }
-        }
-        return deadlocks;
-    }
-
-    static std::vector<bool> construireSafeMap(const Level& niveau) {
-        int w = niveau.getWidth();
-        int h = niveau.getHeight();
-        std::vector<bool> isSafe(w * h, false);
-        std::queue<Position> q;
-
-        // 1. Tous les objectifs sont sûrs par définition
-        for(int y=0; y<h; ++y) {
-            for(int x=0; x<w; ++x) {
-                if (niveau.isGoal({x, y})) {
-                    if (!isSafe[y*w+x]) {
-                        isSafe[y*w+x] = true;
-                        q.push({x, y});
-                    }
-                }
-            }
-        }
-
-        int dx[] = {0, 0, -1, 1};
-        int dy[] = {-1, 1, 0, 0};
-
-        // 2. BFS Inversé : On "Tire" les caisses depuis les buts
-        while(!q.empty()) {
-            Position box = q.front();
-            q.pop();
-
-            for(int i=0; i<4; ++i) {
-                // Pour tirer une caisse qui est en 'box', elle devait venir de 'prevBox'
-                // Et le joueur devait être en 'pullerPos' pour pouvoir la tirer.
-                Position prevBox = {box.x + dx[i], box.y + dy[i]};
-                Position pullerPos = {box.x + 2*dx[i], box.y + 2*dy[i]};
-
-                // Vérifications de base
-                if (!niveau.inBounds(prevBox) || niveau.isWall(prevBox)) continue;
-                if (isSafe[prevBox.y * w + prevBox.x]) continue; // Déjà marqué sûr
-
-                // CRUCIAL : Le joueur avait-il de la place pour tirer ?
-                if (!niveau.inBounds(pullerPos) || niveau.isWall(pullerPos)) continue;
-
-                // Si on arrive ici, c'est que 'prevBox' est une case valide pour une caisse
-                isSafe[prevBox.y * w + prevBox.x] = true;
-                q.push(prevBox);
-            }
-        }
-        return isSafe;
-    }
-
-    // =====================================================
-    //                      LOGIQUE A*
-    // =====================================================
-
-    // Heuristique Manhattan
-    int hManhattan (const Level& niveau, const Etat& e) {
-        int total = 0;
-        std::vector<Position> goals;
-        for (int y = 0; y < niveau.getHeight(); ++y)
-            for (int x = 0; x < niveau.getWidth(); ++x)
-                if (niveau.isGoal({x,y})) goals.push_back({x, y});
-
-        for (const auto& box : e.positionCaisse) {
-            int minD = 100000;
-            for (const auto& g : goals) {
-                int d = std::abs(box.x - g.x) + std::abs(box.y - g.y);
-                if (d < minD) minD = d;
-            }
-            total += minD;
-        }
-        return total;
-    }
-
-    // Heuristique Manhattan qui prends en compte les murs
-    int hManhattanWall(const Etat& e, const DistanceMap& dMap) {
-        int total = 0;
-
-        int h = dMap.size();
-        if (h == 0) return 0;
-        int w = dMap[0].size();
-
-        for (const auto& box : e.positionCaisse) {
-            if (box.x < 0 || box.x >= w || box.y < 0 || box.y >= h) {
-                return 100000;
-            }
-
-            int d = dMap[box.y][box.x];
-
-            if (d == -1) return 100000;
-
-            total += d;
-        }
-        return total;
-    }
-
-    // hManhattanWall prenant en compte les déplacement du joueur
-    int hManhattanWallPlayer(const Etat& e, const DistanceMap& dMap) {
-        int h_boxes = 0;
-        int h = dMap.size();
-        if (h == 0) return 0;
-        int w = dMap[0].size();
-
-        for (const auto& box : e.positionCaisse) {
-            if (box.x < 0 || box.x >= w || box.y < 0 || box.y >= h) return 100000;
-            
-            int d = dMap[box.y][box.x];
-            if (d == -1) return 100000;
-            
-            h_boxes += d;
-        }
-
-        int min_dist_player = 10000;
-        if (h_boxes == 0) {
-            min_dist_player = 0;
-        } else {
-            for (const auto& c : e.positionCaisse) {
-                int d = std::abs(e.positionJoueur.x - c.x) + std::abs(e.positionJoueur.y - c.y);
-                if (d < min_dist_player) min_dist_player = d;
-            }
-            if (min_dist_player == 10000) min_dist_player = 0;
-        }
-        return h_boxes + min_dist_player;
-    }
-
-    // Heuristique Manhattan Wall fait pour le pointeur
-    int hManhattanWallPtr(const Etat& e, const DistanceMap& dMap) {
-        int h_boxes = hManhattanWall(e, dMap);
-
-        int min_dist_player = 1000;
-        for (const auto& c : e.positionCaisse) {
-            int d = std::abs(e.positionJoueur.x - c.x) + std::abs(e.positionJoueur.y - c.y);
-            if (d < min_dist_player) min_dist_player = d;
-        }
-
-        return h_boxes + min_dist_player;
-    }
-
-    static WalkResult trouverCheminMarche(const Level& niveau, const Etat& e, Position target) {
-        if (e.positionJoueur.x == target.x && e.positionJoueur.y == target.y) {
-            return {true, {}};
-        }
-
-        int w = niveau.getWidth();
-        int h = niveau.getHeight();
-        std::vector<bool> visited(w * h, false);
-        std::vector<int> parent(w * h, -1);
-        std::vector<Direction> action(w * h);
-
-        std::queue<Position> q;
-        q.push(e.positionJoueur);
-        visited[e.positionJoueur.y * w + e.positionJoueur.x] = true;
-
-        int dx[] = {0, 0, -1, 1};
-        int dy[] = {-1, 1, 0, 0};
-        Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
-
-        bool found = false;
-        while (!q.empty()) {
-            Position curr = q.front();
-            q.pop();
-
-            if (curr.x == target.x && curr.y == target.y) {
-                found = true;
-                break;
-            }
-
-            for (int i = 0; i < 4; ++i) {
-                Position next = {curr.x + dx[i], curr.y + dy[i]};
-
-                if (niveau.inBounds(next) && !niveau.isWall(next)) {
-                    if (e.positionCaisse.find(next) == e.positionCaisse.end()) {
-                        int idx = next.y * w + next.x;
-                        if (!visited[idx]) {
-                            visited[idx] = true;
-                            parent[idx] = curr.y * w + curr.x;
-                            action[idx] = dirs[i];
-                            q.push(next);
-                        }
-                    }
-                }
-            }
-        }
-
-        if (!found) return {false, {}};
-
-        std::vector<Direction> path;
-        int currIdx = target.y * w + target.x;
-        int startIdx = e.positionJoueur.y * w + e.positionJoueur.x;
-        while (currIdx != startIdx) {
-            path.push_back(action[currIdx]);
-            currIdx = parent[currIdx];
-        }
-        std::reverse(path.begin(), path.end());
-        return {true, path};
-    }
-
-    static std::vector<Position> getReachablePositions(const Level& niveau, const Etat& e) {
-        std::vector<Position> reach;
-        int w = niveau.getWidth();
-        int h = niveau.getHeight();
-        std::vector<bool> visited(w * h, false);
-        std::queue<Position> q;
-
-        q.push(e.positionJoueur);
-        visited[e.positionJoueur.y * w + e.positionJoueur.x] = true;
-        reach.push_back(e.positionJoueur);
-
-        int dx[] = {0, 0, -1, 1};
-        int dy[] = {-1, 1, 0, 0};
-        
-        while(!q.empty()) {
-            Position curr = q.front();
-            q.pop();
-
-            for (int i = 0; i < 4; ++i) {
-                Position next = {curr.x + dx[i], curr.y + dy[i]};
-                if (niveau.inBounds(next) && !niveau.isWall(next)) {
-                    if (e.positionCaisse.find(next) == e.positionCaisse.end()) {
-                        int idx = next.y * w + next.x;
-                        if (!visited[idx]) {
-                            visited[idx] = true;
-                            reach.push_back(next);
-                            q.push(next);
-                        }
-                    }
-                }
-            }
-        }
-        return reach;
-    }
-
     // =======================================================
-    //                  SIMULATION MOUVEMENT
+    //            SIMULATION MOUVEMENT AVEC GLISSADE
     // =======================================================
     MoveResult Solver::simulerMouvement(const Level& niveau, const Etat& courant, Direction dir) {
         int dx = 0, dy = 0;
-        int pDx = 0, pDy = 0;
         switch (dir) {
             case Direction::Haut: dy = -1; break;
             case Direction::Bas: dy = 1; break;
@@ -452,8 +63,8 @@ namespace sokoban {
 
             if (niveau.isGoal(nextPos)) break;
 
-            Position perp1 = {nextPos.x + pDx, nextPos.y + pDy};
-            Position perp2 = {nextPos.x - pDx, nextPos.y - pDy};
+            Position perp1 = {nextPos.x, nextPos.y};
+            Position perp2 = {nextPos.x, nextPos.y};
 
             bool choix1 = niveau.inBounds(perp1) && !niveau.isWall(perp1);
             bool choix2 = niveau.inBounds(perp2) && !niveau.isWall(perp2);
@@ -464,144 +75,133 @@ namespace sokoban {
         return {true, etat, false, coutTotal};
     }
 
- 
+    // =====================================================
+    //                  OUTILS SPECIFIQUES A*
+    // =====================================================
 
-        /** 
-         * Parcorus en Largeur, Fonctionnement : 
-         * 1.exploration : Utilise une file pour explorer les configs niveau par niveau
-         * 2. mémoire : Utilise un set pour stocker les états déja vus 
-         * + Vérifie les blocages avant d'ajouter un état pour optimiser
-        */
-    Rapport SolverBFS::resoudre(const Level& niveau, const Etat& etatInitial)  {
-                auto debut = std::chrono::steady_clock::now();
-                Rapport r;
-                r.nomAlgo = "BFS";
-                r.resolu = false;
-                r.noeudsExplores = 0;
+    struct NodeAStar {
+        Etat etatReel;
+        size_t hashCanonique;
+        int cout_g; int cout_h; int cout_f;
+        std::shared_ptr<NodeAStar> parent;
+        std::vector<Direction> sequenceActions;
+    };
 
-                int maxNodes = 500000;
+    struct CompareNodeAStar {
+        bool operator()(const std::shared_ptr<NodeAStar>& a, const std::shared_ptr<NodeAStar>& b) const {
+            return a->cout_f > b->cout_f;
+        }
+    };
 
-                // Map des deadlocks statiques : calcule une seule fois au début 
-                auto deadlockMap = construireDeadlockMap(niveau);
 
-                // structures de recherche
-                std::queue<Node> file;
-                std::set<Etat> visites;
-
-                Node racine;
-                racine.etat = etatInitial;
-                racine.cout_g = 0;
-                file.push(racine);
-                visites.insert(etatInitial);
-
-                std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
-
-                // pour vérifier la victoire rapidement
-                auto estGagne = [&](const Etat& e) {
-                    for (const auto& box : e.positionCaisse) {
-                        if (!niveau.isGoal(box)) return false;
-                    }
-                    return true;
-                };
-
-                auto estBloqueCarreSeulement = [&](const Etat& e) {
-                for (const auto& c : e.positionCaisse) {
-                    int x = c.x;
-                    int y = c.y;
-                    
-                    Position p0 = {x, y};        
-                    Position p1 = {x + 1, y};    
-                    Position p2 = {x, y + 1};     
-                    Position p3 = {x + 1, y + 1}; 
-
-                    auto estOccup = [&](const Position& p) {
-                        return niveau.isWall(p) || e.positionCaisse.count(p);
-                    };
-
-                    // Si carré détecté
-                    if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
-                        auto estCaisseMalPlacee = [&](const Position& p) {
-                            if (niveau.isWall(p)) return false;
-                            if (!niveau.isGoal(p)) return true; // Caisse pas sur objectif
-                            return false; 
-                        };
-
-                        if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
-                            estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
-                            return true; // Deadlock Carré confirmé
-                        }
-                    }
-                }
-                return false;
-            };
-
-                // Vérification directe du cas initial
-                if (estGagne(etatInitial)) {
-                    r.resolu = true; 
-                    return r;
-                }
-                // Boucle principale BFS
-                while (!file.empty()) {
-                    if (r.noeudsExplores > maxNodes) break; 
-
-                    Node actuel = file.front();
-                    file.pop();
-                    r.noeudsExplores++;
-
-                    // Exploration des voisins
-                    for (Direction d : directions) {
-                        MoveResult res = simulerMouvement(niveau, actuel.etat, d);
-
-                        if (res.valide) {
-                            if (visites.find(res.nouvelEtat) == visites.end()) {
-                                
-                                //Vérification rapide des Deadlocks Statiques
-                                bool dead = false;
-                                for (const auto& c : res.nouvelEtat.positionCaisse) {
-                                    if (deadlockMap[c.y][c.x]) {
-                                        dead = true;
-                                        break;
-                                    }
-                                }
-                                if (dead) continue; 
-
+    static Position getCanonicalPos(const Level& niveau, const Etat& e) {
+        int w = niveau.getWidth();
+        int h = niveau.getHeight();
+        std::vector<bool> visited(w * h, false);
+        std::queue<Position> q;
         
-                                if (estBloqueCarreSeulement(res.nouvelEtat)) continue;
-                                
-                                if (estGagne(res.nouvelEtat)) {
-                                    auto fin = std::chrono::steady_clock::now();
-                                    r.resolu = true;
-                                    r.chemin = actuel.chemin;
-                                    r.chemin.push_back(d); 
-                                    r.nbActions = r.chemin.size();
-                                    r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-                                    return r;
-                                }
+        q.push(e.positionJoueur);
+        visited[e.positionJoueur.y * w + e.positionJoueur.x] = true;
+        Position minPos = e.positionJoueur;
+        int dx[] = {0, 0, -1, 1}; int dy[] = {-1, 1, 0, 0};
 
-                                visites.insert(res.nouvelEtat);
-
-                                Node prochain;
-                                prochain.etat = res.nouvelEtat;
-                                prochain.chemin = actuel.chemin;
-                                prochain.chemin.push_back(d);
-                                
-                                file.push(prochain);
-                            }
+        while(!q.empty()) {
+            Position curr = q.front(); q.pop();
+            if (curr.y < minPos.y || (curr.y == minPos.y && curr.x < minPos.x)) minPos = curr;
+            for (int i = 0; i < 4; ++i) {
+                Position next = {curr.x + dx[i], curr.y + dy[i]};
+                if (niveau.inBounds(next) && !niveau.isWall(next)) {
+                    if (e.positionCaisse.find(next) == e.positionCaisse.end()) {
+                        int idx = next.y * w + next.x;
+                        if (!visited[idx]) {
+                            visited[idx] = true;
+                            q.push(next);
                         }
                     }
                 }
+            }
+        }
+        return minPos;
+    }
 
-                    auto fin = std::chrono::steady_clock::now();
-                    r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-                    return r;
+    static WalkResult trouverCheminMarche(const Level& niveau, const Etat& e, Position target) {
+        if (e.positionJoueur.x == target.x && e.positionJoueur.y == target.y) return {true, {}};
+        
+        static std::vector<int> parent;
+        static std::vector<Direction> action;
+        static std::vector<int> visitedToken; 
+        static int token = 0;
+        int size = niveau.getWidth() * niveau.getHeight();
+        if (parent.size() != (size_t)size) { parent.resize(size); action.resize(size); visitedToken.assign(size, 0); }
+        token++; 
+
+        std::queue<Position> q; q.push(e.positionJoueur);
+        visitedToken[e.positionJoueur.y * niveau.getWidth() + e.positionJoueur.x] = token;
+        int dx[] = {0, 0, -1, 1}; int dy[] = {-1, 1, 0, 0};
+        Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+        int w = niveau.getWidth();
+
+        bool found = false;
+        while(!q.empty()) {
+            Position curr = q.front(); q.pop();
+            if (curr.x == target.x && curr.y == target.y) { found = true; break; }
+            for(int i=0; i<4; ++i) {
+                Position next = {curr.x + dx[i], curr.y + dy[i]};
+                if (niveau.inBounds(next) && !niveau.isWall(next)) {
+                    if (e.positionCaisse.find(next) == e.positionCaisse.end()) {
+                        int idx = next.y * w + next.x;
+                        if (visitedToken[idx] != token) {
+                            visitedToken[idx] = token; parent[idx] = curr.y * w + curr.x;
+                            action[idx] = dirs[i]; q.push(next);
+                        }
+                    }
                 }
+            }
+        }
+        if (!found) return {false, {}};
+        std::vector<Direction> path;
+        int currIdx = target.y * w + target.x;
+        int startIdx = e.positionJoueur.y * w + e.positionJoueur.x;
+        while (currIdx != startIdx) { path.push_back(action[currIdx]); currIdx = parent[currIdx]; }
+        std::reverse(path.begin(), path.end());
+        return {true, path};
+    }
 
+    static std::vector<Position>& getReachablePositions(const Level& niveau, const Etat& e) {
+        static std::vector<Position> reach;
+        static std::vector<int> visitedToken;
+        static int token = 0;
+        int size = niveau.getWidth() * niveau.getHeight();
+        if (visitedToken.size() != (size_t)size) visitedToken.assign(size, 0);
+        token++;
+        reach.clear(); 
+        
+        std::queue<Position> q; q.push(e.positionJoueur);
+        visitedToken[e.positionJoueur.y * niveau.getWidth() + e.positionJoueur.x] = token;
+        reach.push_back(e.positionJoueur);
+        int dx[] = {0, 0, -1, 1}; int dy[] = {-1, 1, 0, 0};
+        int w = niveau.getWidth();
 
+        while(!q.empty()) {
+            Position curr = q.front(); q.pop();
+            for(int i=0; i<4; ++i) {
+                Position next = {curr.x + dx[i], curr.y + dy[i]};
+                if (niveau.inBounds(next) && !niveau.isWall(next)) {
+                    if (e.positionCaisse.find(next) == e.positionCaisse.end()) {
+                        int idx = next.y * w + next.x;
+                        if (visitedToken[idx] != token) {
+                            visitedToken[idx] = token; reach.push_back(next); q.push(next);
+                        }
+                    }
+                }
+            }
+        }
+        return reach;
+    }
 
-
-    
-
-    
+    // =========================================================
+    //                  SOLVER A* ADAPTATIF
+    // =========================================================
 
     Rapport SolverAStar::resoudre(const Level& niveau, const Etat& etatInitial) {
         auto tStart = std::chrono::high_resolution_clock::now();
@@ -611,7 +211,7 @@ namespace sokoban {
             std::lock_guard<std::mutex> lock(zobristMutex);
             g_zobrist.init(niveau.getWidth(), niveau.getHeight());
         }
-        auto isSafeGrid = construireSafeMap(niveau);
+        auto isSafeGrid = Deadlock::construireSafeMap(niveau);
         int w = niveau.getWidth();
 
         // Vérification immédiate : si une caisse commence dans une zone morte, c'est perdu d'avance
@@ -625,7 +225,7 @@ namespace sokoban {
             * On commence par créer nos structures pour stocker les structures node
             * et les etats au fur et à mesure qu'on avance
             */
-        DistanceMap dMap = precalculerDistances(niveau);
+        DistanceMap dMap = Heuristics::precalculerDistances(niveau);
         std::priority_queue<NodePtr, std::vector<NodePtr>, CompareNodePtr> openSet;
         std::unordered_set<Etat, EtatHash> closedSet;
 
@@ -636,7 +236,7 @@ namespace sokoban {
         NodePtr n = std::make_shared<Node>();
         n->etat = etatInitial;
         n->cout_g = 0;
-        n->cout_h = hManhattanWallPtr(etatInitial, dMap);
+        n->cout_h = Heuristics::hManhattanWall(etatInitial, dMap);
         n->cout_f = (n->cout_g * POIDS_G) + (n->cout_h * POIDS_H);
         n->parent = nullptr;
         n->sequenceActions = {};
@@ -645,7 +245,7 @@ namespace sokoban {
         closedSet.insert(etatInitial);
 
         int explored = 0;
-        int maxNodes = 1000000;
+        int maxNodes = 5000000;
 
         int dx[] = {0, 0, -1, 1};
         int dy[] = {-1, 1, 0, 0};
@@ -708,7 +308,7 @@ namespace sokoban {
                     nouvelEtat.positionCaisse.insert(caseCaisseFuture);
                     nouvelEtat.positionJoueur = box; 
 
-                    if (estBloque(niveau, nouvelEtat)) continue;
+                    if (Deadlock::estBloque(niveau, nouvelEtat)) continue;
 
                     if (closedSet.find(nouvelEtat) == closedSet.end()) {
                         closedSet.insert(nouvelEtat);
@@ -723,7 +323,7 @@ namespace sokoban {
                         int coutMarche = marche.chemin.size();
                         neighbor->cout_g = current->cout_g + coutMarche + 1;
 
-                        neighbor->cout_h = hManhattanWallPtr(nouvelEtat, dMap);
+                        neighbor->cout_h = Heuristics::hManhattanWall(nouvelEtat, dMap);
                         neighbor->cout_f = (neighbor->cout_g * POIDS_G) + (neighbor->cout_h * POIDS_H);
                         
                         // LIEN PARENT (Optimisation mémoire)
@@ -741,6 +341,142 @@ namespace sokoban {
         return {"A* (No Solution)", false, 0, explored, 0.0, {}};
     }
 
+
+    // ========================================================
+    //                      STRUCTURES
+    // ========================================================
+
+    using NodePtr = std::shared_ptr<Node>;
+
+        /** 
+         * Parcorus en Largeur, Fonctionnement : 
+         * 1.exploration : Utilise une file pour explorer les configs niveau par niveau
+         * 2. mémoire : Utilise un set pour stocker les états déja vus 
+         * + Vérifie les blocages avant d'ajouter un état pour optimiser
+        */
+    Rapport SolverBFS::resoudre(const Level& niveau, const Etat& etatInitial)  {
+        auto debut = std::chrono::steady_clock::now();
+        Rapport r;
+        r.nomAlgo = "BFS";
+        r.resolu = false;
+        r.noeudsExplores = 0;
+
+        int maxNodes = 500000;
+
+        // Map des deadlocks statiques : calcule une seule fois au début 
+        auto deadlockMap = Deadlock::construireDeadlockMap(niveau);
+
+        // structures de recherche
+        std::queue<Node> file;
+        std::set<Etat> visites;
+
+        Node racine;
+        racine.etat = etatInitial;
+        racine.cout_g = 0;
+        file.push(racine);
+        visites.insert(etatInitial);
+
+        std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+
+        // pour vérifier la victoire rapidement
+        auto estGagne = [&](const Etat& e) {
+            for (const auto& box : e.positionCaisse) {
+                if (!niveau.isGoal(box)) return false;
+            }
+            return true;
+        };
+
+        auto estBloqueCarreSeulement = [&](const Etat& e) {
+            for (const auto& c : e.positionCaisse) {
+                int x = c.x;
+                int y = c.y;
+                
+                Position p0 = {x, y};        
+                Position p1 = {x + 1, y};    
+                Position p2 = {x, y + 1};     
+                Position p3 = {x + 1, y + 1}; 
+
+                auto estOccup = [&](const Position& p) {
+                    return niveau.isWall(p) || e.positionCaisse.count(p);
+                };
+
+                // Si carré détecté
+                if (estOccup(p1) && estOccup(p2) && estOccup(p3)) {
+                    auto estCaisseMalPlacee = [&](const Position& p) {
+                        if (niveau.isWall(p)) return false;
+                        if (!niveau.isGoal(p)) return true; // Caisse pas sur objectif
+                        return false; 
+                    };
+
+                    if (estCaisseMalPlacee(p0) || estCaisseMalPlacee(p1) || 
+                        estCaisseMalPlacee(p2) || estCaisseMalPlacee(p3)) {
+                        return true; // Deadlock Carré confirmé
+                    }
+                }
+            }
+            return false;
+        };
+
+        // Vérification directe du cas initial
+        if (estGagne(etatInitial)) {
+            r.resolu = true; 
+            return r;
+        }
+        // Boucle principale BFS
+        while (!file.empty()) {
+            if (r.noeudsExplores > maxNodes) break; 
+
+            Node actuel = file.front();
+            file.pop();
+            r.noeudsExplores++;
+
+            // Exploration des voisins
+            for (Direction d : directions) {
+                MoveResult res = simulerMouvement(niveau, actuel.etat, d);
+
+                if (res.valide) {
+                    if (visites.find(res.nouvelEtat) == visites.end()) {
+                        
+                        //Vérification rapide des Deadlocks Statiques
+                        bool dead = false;
+                        for (const auto& c : res.nouvelEtat.positionCaisse) {
+                            if (deadlockMap[c.y][c.x]) {
+                                dead = true;
+                                break;
+                            }
+                        }
+                        if (dead) continue; 
+
+
+                        if (estBloqueCarreSeulement(res.nouvelEtat)) continue;
+                        
+                        if (estGagne(res.nouvelEtat)) {
+                            auto fin = std::chrono::steady_clock::now();
+                            r.resolu = true;
+                            r.chemin = actuel.chemin;
+                            r.chemin.push_back(d); 
+                            r.nbActions = r.chemin.size();
+                            r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+                            return r;
+                        }
+
+                        visites.insert(res.nouvelEtat);
+
+                        Node prochain;
+                        prochain.etat = res.nouvelEtat;
+                        prochain.chemin = actuel.chemin;
+                        prochain.chemin.push_back(d);
+                        
+                        file.push(prochain);
+                    }
+                }
+            }
+        }
+
+        auto fin = std::chrono::steady_clock::now();
+        r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
+        return r;
+    }
 
             /**
              * Principe : 
@@ -779,7 +515,7 @@ namespace sokoban {
                 std::unordered_set<Etat,EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
-                DistanceMap dMap = precalculerDistances(niveau);
+                DistanceMap dMap = Heuristics::precalculerDistances(niveau);
                 Rapport res;
                 res.nomAlgo = "BT";
                 res.noeudsExplores = 0;
@@ -828,7 +564,7 @@ namespace sokoban {
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
                  */
-                int h = hManhattanWall(etatCurr, dMap);
+                int h = Heuristics::hManhattanWall(etatCurr, dMap);
                 if(h == 0){
                     return true;
                 }
@@ -856,10 +592,10 @@ namespace sokoban {
                         continue;
                     }
                     if(currMove.aPousse){
-                        if(estBloque(niveau, currMove.nouvelEtat)){
+                        if(Deadlock::estBloque(niveau, currMove.nouvelEtat)){
                             continue;
                         }
-                        confSuivant[nbCandidat].heuristique = hManhattanWall(currMove.nouvelEtat, dMap);
+                        confSuivant[nbCandidat].heuristique = Heuristics::hManhattanWall(currMove.nouvelEtat, dMap);
                     }else{
                         confSuivant[nbCandidat].heuristique = h;
                     }
@@ -893,6 +629,7 @@ namespace sokoban {
                 }
                 return false;
             }
+
             /*------------------------------------------------------------------------------*/
             /*-------------------------------------IDA--------------------------------------*/
             /*------------------------------------------------------------------------------*/
@@ -914,14 +651,14 @@ namespace sokoban {
                 /**
                  * On initalise les variable pour la fonction recurssive
                  */
-                DistanceMap dMap = precalculerDistances(niveau);
+                DistanceMap dMap = Heuristics::precalculerDistances(niveau);
                 Rapport res;
                 res.nomAlgo = "IDA*";  
                 res.noeudsExplores = 0;
                 std::unordered_map <Etat, int, EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
-                int limite = hManhattanWallPlayer(etatInitial, dMap);
+                int limite = Heuristics::hManhattanWallPlayer(etatInitial, dMap);
                 /**
                  * Boucle limite croissante
                  */
@@ -972,7 +709,7 @@ namespace sokoban {
                 int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
 
                 noeudExplore++;
-                int h = hManhattanWallPlayer(etatCurr, dMap);
+                int h = Heuristics::hManhattanWallPlayer(etatCurr, dMap);
                 int f = profondeurCurr + h;
                 /**
                  * Condition de fin de la récursion
@@ -1024,13 +761,13 @@ namespace sokoban {
                         continue;
                     }
                     if(currMove.aPousse){
-                        if(estBloque(niveau, currMove.nouvelEtat)){
+                        if(Deadlock::estBloque(niveau, currMove.nouvelEtat)){
                             continue;
                         }
                     }
                     confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
                     confSuivant[nbCandidat].dir = i;
-                    confSuivant[nbCandidat].heuristique = hManhattanWallPlayer(currMove.nouvelEtat, dMap);
+                    confSuivant[nbCandidat].heuristique = Heuristics::hManhattanWallPlayer(currMove.nouvelEtat, dMap);
                     confSuivant[nbCandidat].aPousse = currMove.aPousse;
                     nbCandidat++;
                 }
@@ -1052,6 +789,7 @@ namespace sokoban {
                 }
                 return minDepassement;
             }
+
 
 
         
@@ -1076,8 +814,8 @@ namespace sokoban {
             std::lock_guard<std::mutex> lock(zobristMutex);
             g_zobrist.init(niveau.getWidth(), niveau.getHeight());
         }
-        auto deadlockMap = construireDeadlockMap(niveau);
-        DistanceMap dMap = precalculerDistances(niveau); 
+        auto deadlockMap = Deadlock::construireDeadlockMap(niveau);
+        DistanceMap dMap = Heuristics::precalculerDistances(niveau); 
 
         // Structure de visite rapide hash
         std::unordered_set<Etat, EtatHash> visites;
@@ -1093,7 +831,7 @@ namespace sokoban {
         racine->etat = etatInitial;
         racine->cout_g = 0;
         //  hManhattanWall 
-        racine->cout_h = hManhattanWall(etatInitial, dMap); 
+        racine->cout_h = Heuristics::hManhattanWall(etatInitial, dMap); 
         file.push(racine);
 
         std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
@@ -1169,7 +907,7 @@ namespace sokoban {
                         
                         //On ne trie Que par l'heuristique
                         // On ignore le coût (distance parcouru), On va juste vers le but
-                        suivant->cout_h = hManhattanWall(res.nouvelEtat, dMap);
+                        suivant->cout_h = Heuristics::hManhattanWall(res.nouvelEtat, dMap);
                         
                         file.push(suivant);
                     }
@@ -1181,4 +919,13 @@ namespace sokoban {
         r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
         return r;
     }
+
+
+
+
+
+
+
+
+
 }
