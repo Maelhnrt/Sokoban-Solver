@@ -270,6 +270,34 @@ namespace sokoban {
         return total;
     }
 
+    // hManhattanWall prenant en compte les déplacement du joueur
+    int hManhattanWallPlayer(const Etat& e, const DistanceMap& dMap) {
+        int h_boxes = 0;
+        int h = dMap.size();
+        if (h == 0) return 0;
+        int w = dMap[0].size();
+
+        for (const auto& box : e.positionCaisse) {
+            if (box.x < 0 || box.x >= w || box.y < 0 || box.y >= h) return 100000;
+            
+            int d = dMap[box.y][box.x];
+            if (d == -1) return 100000;
+            
+            h_boxes += d;
+        }
+
+        int min_dist_player = 10000;
+        if (h_boxes == 0) {
+            min_dist_player = 0;
+        } else {
+            for (const auto& c : e.positionCaisse) {
+                int d = std::abs(e.positionJoueur.x - c.x) + std::abs(e.positionJoueur.y - c.y);
+                if (d < min_dist_player) min_dist_player = d;
+            }
+            if (min_dist_player == 10000) min_dist_player = 0;
+        }
+        return h_boxes + min_dist_player;
+    }
 
     // Heuristique Manhattan Wall fait pour le pointeur
     int hManhattanWallPtr(const Etat& e, const DistanceMap& dMap) {
@@ -741,43 +769,38 @@ namespace sokoban {
              */
             Rapport SolverBackTracking::resoudre(const Level& niveau, const Etat& etatInitial) {
                 auto tStart = std::chrono::high_resolution_clock::now();
-                /**
-                 * On initalise les variable pour la fonction recurssive
-                 */
                 {
                     std::lock_guard<std::mutex> lock(zobristMutex);
                     g_zobrist.init(niveau.getWidth(), niveau.getHeight());
                 }
+                /**
+                 * On initalise les variable pour la fonction recurssive
+                 */
                 std::unordered_set<Etat,EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
                 DistanceMap dMap = precalculerDistances(niveau);
-
                 Rapport res;
                 res.nomAlgo = "BT";
-
+                res.noeudsExplores = 0;
                 etatVisite.insert(etatInitial);
-
-                
                 /**
                  * Cas où l'algo trouve une solution
                  */
                 if(backTrackRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap)){
                     res.resolu = true;
                     res.nbActions = cheminCurr.size();
-                    res.noeudsExplores = 0;
 
                     for(const auto& dir : cheminCurr){
                         res.chemin.push_back(dir);
                     }
-
-                    /**
-                     * Cas où l'algo echoue a trouver une solution (trop de temps ou pas de solution)
-                     */
-                }else{
+                }
+                /**
+                 * Cas où l'algo echoue a trouver une solution (trop de temps ou pas de solution)
+                 */
+                else {
                     res.resolu = false;
                     res.noeudsExplores = 0;
-                    
                     res.chemin = {};
                 }
                 /**
@@ -786,7 +809,6 @@ namespace sokoban {
                 auto tEnd = std::chrono::high_resolution_clock::now();
                 std::chrono::duration<double> diff = tEnd - tStart;
                 res.tempsExecution = diff.count();
-
                 return res;
             }
             /**
@@ -795,22 +817,23 @@ namespace sokoban {
             bool SolverBackTracking::backTrackRec(const Level& niveau, const Etat& etatCurr, 
                 std::unordered_set<Etat, EtatHash> &etatVisite, 
                 std::vector<Direction> &cheminCurr, int& noeudExplore, const DistanceMap& dMap){
-
-
                 noeudExplore++;
-                if(noeudExplore > 100000){
-                    //empêche de boucler à l'infini
+                /**
+                 * Noeud Maximale que l'algo parcours avant d'abandonner
+                 */
+                if(noeudExplore > 1000000){
                     return false;
                 }
                 /**
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
                  */
-                if(hManhattanWall(etatCurr, dMap) == 0){
+                int h = hManhattanWall(etatCurr, dMap);
+                if(h == 0){
                     return true;
                 }
                 /**
-                 * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
+                 * On initialise un tableau pour stocker les 4 voisins de la position courante
                  */
                 std::array<Candidat, 4> confSuivant;
                 int nbCandidat = 0;
@@ -832,16 +855,27 @@ namespace sokoban {
                     if(etatVisite.find(currMove.nouvelEtat) != etatVisite.end()){
                         continue;
                     }
-                    if(estBloque(niveau, currMove.nouvelEtat)){
-                        continue;
+                    if(currMove.aPousse){
+                        if(estBloque(niveau, currMove.nouvelEtat)){
+                            continue;
+                        }
+                        confSuivant[nbCandidat].heuristique = hManhattanWall(currMove.nouvelEtat, dMap);
+                    }else{
+                        confSuivant[nbCandidat].heuristique = h;
                     }
                     confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
                     confSuivant[nbCandidat].dir = i;
                     confSuivant[nbCandidat].aPousse = currMove.aPousse;
-                    confSuivant[nbCandidat].heuristique = hManhattanWall(confSuivant[nbCandidat].etat, dMap);
                     nbCandidat++;
                 }
+                /**
+                 * On trie nos candidats par heuristique 
+                 * Si les heuristiques sont egales on privilegie les candidats qui pousse une caisse
+                 */
                 std::sort(confSuivant.begin(), confSuivant.begin() + nbCandidat);
+                /**
+                 * Pour chaque candidat on effectue un parcours en profondeur
+                 */
                 for(int k = 0; k < nbCandidat; k++){
                     auto& cand = confSuivant[k];
                     if(etatVisite.find(cand.etat) != etatVisite.end()){
@@ -872,25 +906,25 @@ namespace sokoban {
              *  Si la branche a une heuristique superieur à la limite on l'abandonne et on retourne false
              */
              Rapport SolverIDAStar::resoudre(const Level& niveau, const Etat& etatInitial){
-                /**
-                 * On initalise les variable pour la fonction recurssive
-                 */
                 auto tStart = std::chrono::high_resolution_clock::now();
                 {
                     std::lock_guard<std::mutex> lock(zobristMutex);
                     g_zobrist.init(niveau.getWidth(), niveau.getHeight());
                 }
+                /**
+                 * On initalise les variable pour la fonction recurssive
+                 */
                 DistanceMap dMap = precalculerDistances(niveau);
                 Rapport res;
                 res.nomAlgo = "IDA*";  
                 res.noeudsExplores = 0;
-                /**
-                 * Boucle limite croissante
-                 */
                 std::unordered_map <Etat, int, EtatHash> etatVisite;
                 std::vector<Direction> cheminCurr;
                 cheminCurr.reserve(2000);
-                int limite = hManhattanWall(etatInitial, dMap);
+                int limite = hManhattanWallPlayer(etatInitial, dMap);
+                /**
+                 * Boucle limite croissante
+                 */
                 while(limite < 200){
                     etatVisite.clear();
                     cheminCurr.clear();
@@ -938,12 +972,12 @@ namespace sokoban {
                 int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
 
                 noeudExplore++;
+                int h = hManhattanWallPlayer(etatCurr, dMap);
+                int f = profondeurCurr + h;
                 /**
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
                  */
-                int h = hManhattanWall(etatCurr, dMap);
-                int f = profondeurCurr + h;
                 if(h == 0){
                     return -1;
                 }
@@ -965,14 +999,13 @@ namespace sokoban {
                 /**
                  * Limite du nombre de noeuds exploré --> Pas de solution trouvée
                  */
-                if(noeudExplore > 500000){
-                    //empêche de boucler à l'infini
+                if(noeudExplore > 15000000){
                     return INT16_MAX;
                 }
 
                 etatVisite[etatCurr] = profondeurCurr;
                 /**
-                 * On initialise une file de priorité qui va contenir nos configuration avec la meilleure en première position
+                 * On initialise un tableau pour stocker les 4 voisin de l'état courant
                  */
                 std::array<Candidat, 4> confSuivant;
                 std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
@@ -985,18 +1018,19 @@ namespace sokoban {
                     /**
                      * On insert seulement si : 
                      *  le coup est valide
-                     *  la configuration n'a pas déjà été exploré
                      *  la configuration n'est pas bloquante
                      */
                     if(!currMove.valide){
                         continue;
                     }
-                    if(estBloque(niveau, currMove.nouvelEtat)){
-                        continue;
+                    if(currMove.aPousse){
+                        if(estBloque(niveau, currMove.nouvelEtat)){
+                            continue;
+                        }
                     }
                     confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
                     confSuivant[nbCandidat].dir = i;
-                    confSuivant[nbCandidat].heuristique = hManhattanWall(confSuivant[nbCandidat].etat, dMap);
+                    confSuivant[nbCandidat].heuristique = hManhattanWallPlayer(currMove.nouvelEtat, dMap);
                     confSuivant[nbCandidat].aPousse = currMove.aPousse;
                     nbCandidat++;
                 }
