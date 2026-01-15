@@ -560,6 +560,9 @@ namespace sokoban {
                 if(noeudExplore > 1000000){
                     return false;
                 }
+                if(cheminCurr.size() > 2000){
+                    return false;
+                }
                 /**
                  * Condition de fin de la récursion
                  *  Si l'état courant est l'objectif on retourne vrai
@@ -665,9 +668,6 @@ namespace sokoban {
                 while(limite < 200){
                     etatVisite.clear();
                     cheminCurr.clear();
-                    /**
-                     * Cas où l'algo réussis
-                     */
                     int resultat = idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, limite);
                     if(resultat == -1){
                         res.resolu = true;

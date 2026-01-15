@@ -1,10 +1,10 @@
 #ifndef SOKOBAN_JEU_SCENE_H
 #define SOKOBAN_JEU_SCENE_H
 
-#include "Scene.h"           
-#include "Game.h"            
-#include "Progression.h"     
-#include "ChangementScene.h" 
+#include "Scene.h"
+#include "Game.h"
+#include "Progression.h"
+#include "ChangementScene.h"
 #include "ChargeurNiveau.h"
 #include "AffichageGraphique.h"
 #include "Level.h"

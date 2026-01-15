@@ -10,7 +10,7 @@
 #include "include/ScoreScene.h"
 #include "include/JeuScene.h"
 #include "include/ReglesScene.h"
-
+#include "include/EditeurNiveauScene.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
 #include <SFML/Window.hpp>
@@ -20,14 +20,15 @@ namespace sokoban {
         ChangementScene changeurScene;
 
         std::vector<SceneType> typeOption = {
-            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Quitter
+            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Editeur, SceneType::Quitter
         };
-        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Quitter"};
+        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Quitter"};
 
         MenuScene menu(nomOption, typeOption, changeurScene); 
         SelectionNiveauScene selection(changeurScene);
         ScoreScene score(changeurScene);
         ReglesScene regles(changeurScene);
+        EditeurNiveauScene editeur(changeurScene);
 
         const int tileSize = 128;
 
@@ -79,6 +80,8 @@ namespace sokoban {
                     if (jeu) jeu->gererEvenement(ev);
                 }else if (typeCourant == SceneType::Regles){
                     regles.gererEvenement(ev);
+                }else if(typeCourant == SceneType::Editeur){
+                    editeur.gererEvenement(ev);
                 }
                 if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
@@ -119,6 +122,8 @@ namespace sokoban {
                 if (jeu) jeu->dessiner(fenetreJeu);
             } else if (s == SceneType::Regles){
                 regles.dessiner(fenetreJeu);
+            } else if(s == SceneType::Editeur){
+                editeur.dessiner(fenetreJeu);
             }
 
             fenetreJeu.display();
