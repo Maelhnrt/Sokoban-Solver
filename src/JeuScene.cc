@@ -6,6 +6,7 @@
 
 namespace sokoban
 {
+    std::atomic<bool> Solver::arretDemande(false);
 
     static std::string nomNiveau(int index)
     {
