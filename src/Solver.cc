@@ -1038,7 +1038,6 @@ namespace sokoban
                                 break;
                             }
                         }
-
                         if (dead)
                             continue;
                         if (res.aPousse)
