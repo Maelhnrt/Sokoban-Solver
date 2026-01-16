@@ -879,61 +879,66 @@ namespace sokoban {
             return INT16_MAX;
         }
 
-                etatVisite[hash] = profondeurCurr;
-                /**
-                 * On initialise un tableau pour stocker les 4 voisin de l'état courant
-                 */
-                std::array<Candidat, 4> confSuivant;
-                std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
-                int nbCandidat = 0;
-                /**
-                 * Pour toutes les directions on regarde la prochaine configuration du plateau
-                 */
-                for(Direction i : dir){
-                    MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
-                    /**
-                     * On insert seulement si : 
-                     *  le coup est valide
-                     *  la configuration n'est pas bloquante
-                     */
-                    if(!currMove.valide){
-                        continue;
-                    }
-                    if(currMove.aPousse){
-                        if(Deadlock::estBloque(niveau, currMove.nouvelEtat)){
-                            continue;
-                        }
-                    }
-                    confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
-                    confSuivant[nbCandidat].dir = i;
-                    confSuivant[nbCandidat].heuristique = Heuristics::hManhattanWallPlayer(currMove.nouvelEtat, dMap);
-                    confSuivant[nbCandidat].aPousse = currMove.aPousse;
-                    nbCandidat++;
-                }
-                std::sort(confSuivant.begin(), confSuivant.begin() + nbCandidat);
-                /**
-                 * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
-                 */
-                int minDepassement = INT16_MAX;
-                for(int k = 0; k < nbCandidat; k++){
-                    cheminCurr.push_back(confSuivant[k].dir);
-                    int resEnfant = idaStarRec(niveau, confSuivant[k].etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr+1, limite);
-                    if(resEnfant == -1){
-                        return -1;
-                    }
-                    if(resEnfant < minDepassement){
-                        minDepassement = resEnfant;
-                    }
-                    cheminCurr.pop_back();
-                }
-                return minDepassement;
+        etatVisite[hash] = profondeurCurr;
+        /**
+         * On initialise un tableau pour stocker les 4 voisin de l'état courant
+         */
+        std::array<Candidat, 4> confSuivant;
+        std::vector<Direction> dir = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
+        int nbCandidat = 0;
+        /**
+         * Pour toutes les directions on regarde la prochaine configuration du plateau
+         */
+        for (Direction i : dir)
+        {
+            if (Solver::arretDemande)
+                break; // Arrêt immédiat si demandé
+
+            MoveResult currMove = simulerMouvement(niveau, etatCurr, i);
+            /**
+             * On insert seulement si :
+             *  le coup est valide
+             *  la configuration n'est pas bloquante
+             */
+            if (!currMove.valide)
+            {
+                continue;
             }
+            if (currMove.aPousse)
+            {
+                if (Deadlock::estBloque(niveau, currMove.nouvelEtat))
+                {
+                    continue;
+                }
+            }
+            confSuivant[nbCandidat].etat = std::move(currMove.nouvelEtat);
+            confSuivant[nbCandidat].dir = i;
+            confSuivant[nbCandidat].heuristique = Heuristics::hManhattanWallPlayer(currMove.nouvelEtat, dMap);
+            confSuivant[nbCandidat].aPousse = currMove.aPousse;
+            nbCandidat++;
+        }
+        std::sort(confSuivant.begin(), confSuivant.begin() + nbCandidat);
+        /**
+         * Tant que la file n'est pas vide on essaie recurssivement avec un parcours en profondeur tous les voisins
+         */
+        int minDepassement = INT16_MAX;
+        for (int k = 0; k < nbCandidat; k++)
+        {
+            cheminCurr.push_back(confSuivant[k].dir);
+            int resEnfant = idaStarRec(niveau, confSuivant[k].etat, etatVisite, cheminCurr, noeudExplore, dMap, profondeurCurr + 1, limite);
+            if (resEnfant == -1)
+            {
+                return -1;
+            }
+            if (resEnfant < minDepassement)
+            {
+                minDepassement = resEnfant;
+            }
+            cheminCurr.pop_back();
+        }
+        return minDepassement;
+    }
 
-
-
-        
-
-   
     // algo greedy : glouton
 
     // Il choisit toujours l'état qui a la meilleure Heuristique (le plus petit h),
