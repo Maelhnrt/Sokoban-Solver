@@ -154,6 +154,7 @@ namespace sokoban
     }
     void JeuScene::lancerSolver()
     {
+        Solver::arretDemande = false;
         showPopup_ = true;
         calculEnCours_ = true;
         texteResultat_.setString("Calculs en cours... Veuillez patienter.");
@@ -279,6 +280,7 @@ namespace sokoban
             mettreAJourRetourArriere();
             break;
         case Input::Action::Quitter:
+            Solver::arretDemande = true;
             manager_.changerScene(SceneType::Menu);
             break;
         default:

@@ -15,7 +15,7 @@
 #include <array>
 #include <unordered_set>
 #include <unordered_map>
-
+#include <atomic> //pour arreter les solvers
 #include <mutex>//pour la synchronisaton 
 
 #include "../include/Solver.h"
@@ -128,6 +128,8 @@ namespace sokoban {
          */
         static MoveResult simulerMouvement(const Level& niveau, const Etat& courant, Direction dir);
 
+        static std::atomic<bool> arretDemande;
+        
         protected:
             /**
             * pour tous
