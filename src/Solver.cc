@@ -758,117 +758,128 @@ namespace sokoban {
                 return false;
             }
 
-            /*------------------------------------------------------------------------------*/
-            /*-------------------------------------IDA--------------------------------------*/
-            /*------------------------------------------------------------------------------*/
+    /*------------------------------------------------------------------------------*/
+    /*-------------------------------------IDA--------------------------------------*/
+    /*------------------------------------------------------------------------------*/
 
 
-            /**
-             * Principe : 
-             *  Il va chercher la solution optimale au plateau :
-             *  on fixe une limite de profondeur pour le DFS
-             *  On appelle recursivement le parcours en profondeur avec la limite
-             *  Si la branche a une heuristique superieur à la limite on l'abandonne et on retourne false
-             */
-             Rapport SolverIDAStar::resoudre(const Level& niveau, const Etat& etatInitial){
-                auto tStart = std::chrono::high_resolution_clock::now();
+    /**
+     * Principe :
+     *  Il va chercher la solution optimale au plateau :
+     *  on fixe une limite de profondeur pour le DFS
+     *  On appelle recursivement le parcours en profondeur avec la limite
+     *  Si la branche a une heuristique superieur à la limite on l'abandonne et on retourne false
+     */
+    Rapport SolverIDAStar::resoudre(const Level &niveau, const Etat &etatInitial)
+    {
+        auto tStart = std::chrono::high_resolution_clock::now();
+        {
+            std::lock_guard<std::mutex> lock(zobristMutex);
+            g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+        }
+        /**
+         * On initalise les variable pour la fonction recurssive
+         */
+        DistanceMap dMap = Heuristics::precalculerDistances(niveau);
+        Rapport res;
+        res.nomAlgo = "IDA*";
+        res.noeudsExplores = 0;
+        std::unordered_map<uint64_t, int> etatVisite;
+        std::vector<Direction> cheminCurr;
+        cheminCurr.reserve(2000);
+        int limite = Heuristics::hManhattanWallPlayer(etatInitial, dMap);
+        /**
+         * Boucle limite croissante
+         */
+        while (limite < 200)
+        {
+            if (Solver::arretDemande)
+                break; // Arrêt immédiat si demandé
+            etatVisite.clear();
+            cheminCurr.clear();
+            int resultat = idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, limite);
+            if (resultat == -1)
+            {
+                res.resolu = true;
+                res.nbActions = cheminCurr.size();
+                for (const auto &dir : cheminCurr)
                 {
-                    std::lock_guard<std::mutex> lock(zobristMutex);
-                    g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+                    res.chemin.push_back(dir);
                 }
-                /**
-                 * On initalise les variable pour la fonction recurssive
-                 */
-                DistanceMap dMap = Heuristics::precalculerDistances(niveau);
-                Rapport res;
-                res.nomAlgo = "IDA*";  
-                res.noeudsExplores = 0;
-                std::unordered_map <Etat, int, EtatHash> etatVisite;
-                std::vector<Direction> cheminCurr;
-                cheminCurr.reserve(2000);
-                int limite = Heuristics::hManhattanWallPlayer(etatInitial, dMap);
-                /**
-                 * Boucle limite croissante
-                 */
-                while(limite < 200){
-                    if (Solver::arretDemande)
-                        break; // Arrêt immédiat si demandé
-
-                    etatVisite.clear();
-                    cheminCurr.clear();
-                    int resultat = idaStarRec(niveau, etatInitial, etatVisite, cheminCurr, res.noeudsExplores, dMap, 0, limite);
-                    if(resultat == -1){
-                        res.resolu = true;
-                        res.nbActions = cheminCurr.size();
-                        for(const auto& dir : cheminCurr){
-                            res.chemin.push_back(dir);
-                        }
-                        auto tEnd = std::chrono::high_resolution_clock::now();
-                        std::chrono::duration<double> diff = tEnd - tStart;
-                        res.tempsExecution = diff.count();
-                        return res;
-                    }
-                    if(resultat == INT16_MAX){
-                        break;
-                    }
-                    limite = resultat;
-                }
-                /**
-                 * Cas où l'algo échoue
-                 */
-                res.resolu = false;
-                res.noeudsExplores = 0;
-                res.chemin = {};
-                /**
-                * Arrêt du chrono Récuperation du temps d'execution
-                */
                 auto tEnd = std::chrono::high_resolution_clock::now();
                 std::chrono::duration<double> diff = tEnd - tStart;
                 res.tempsExecution = diff.count();
-
                 return res;
             }
-            /**
-             * Appel recurssif du IDAStars
-             */
-            int SolverIDAStar::idaStarRec(const Level& niveau, const Etat& etatCurr, 
-                std::unordered_map<Etat, int, EtatHash> &etatVisite, 
-                std::vector<Direction> &cheminCurr, 
-                int& noeudExplore, const DistanceMap& dMap,int profondeurCurr, int limite){
+            if (resultat == INT16_MAX)
+            {
+                break;
+            }
+            limite = resultat;
+        }
+        /**
+         * Cas où l'algo échoue
+         */
+        res.resolu = false;
+        res.noeudsExplores = 0;
+        res.chemin = {};
+        /**
+         * Arrêt du chrono Récuperation du temps d'execution
+         */
+        auto tEnd = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double> diff = tEnd - tStart;
+        res.tempsExecution = diff.count();
 
-                noeudExplore++;
-                int h = Heuristics::hManhattanWallPlayer(etatCurr, dMap);
-                int f = profondeurCurr + h;
-                /**
-                 * Condition de fin de la récursion
-                 *  Si l'état courant est l'objectif on retourne vrai
-                 */
-                if(h == 0){
-                    return -1;
-                }
-                /**
-                 * Si l'heuristique est superieur à la limit --> Branche inutile
-                 */
-                if(profondeurCurr + h > limite){
-                    return f;
-                }
-                /**
-                 * Si on est déjà passé par cet état dans un chemin plus court ou egal --> Branche inutile
-                 */
-                if (etatVisite.find(etatCurr) != etatVisite.end()) {
+        return res;
+    }
+    /**
+     * Appel recurssif du IDAStars
+     */
+    int SolverIDAStar::idaStarRec(const Level &niveau, const Etat &etatCurr,
+                                  std::unordered_map<u_int64_t, int> &etatVisite,
+                                  std::vector<Direction> &cheminCurr,
+                                  int &noeudExplore, const DistanceMap &dMap, int profondeurCurr, int limite)
+    {
+
+        noeudExplore++;
+        int h = Heuristics::hManhattanWallPlayer(etatCurr, dMap);
+        int f = profondeurCurr + h;
+        /**
+         * Condition de fin de la récursion
+         *  Si l'état courant est l'objectif on retourne vrai
+         */
+        if (h == 0)
+        {
+            return -1;
+        }
+        /**
+         * Si l'heuristique est superieur à la limit --> Branche inutile
+         */
+        if (profondeurCurr + h > limite)
+        {
+            return f;
+        }
+        /**
+         * Si on est déjà passé par cet état dans un chemin plus court ou egal --> Branche inutile
+         */
+        u_int64_t hash = g_zobrist.hash(etatCurr);
+                auto it = etatVisite.find(hash);
+                if (it != etatVisite.end()) {
                     
-                    if (etatVisite[etatCurr] <= profondeurCurr) {
+                    if (it->second <= profondeurCurr) {
                         return INT16_MAX;
                     }
                 }
-                /**
-                 * Limite du nombre de noeuds exploré --> Pas de solution trouvée
-                 */
-                if(noeudExplore > 15000000){
-                    return INT16_MAX;
-                }
+                etatVisite[hash] = {profondeurCurr};
+        /**
+         * Limite du nombre de noeuds exploré --> Pas de solution trouvée
+         */
+        if (noeudExplore > 15000000)
+        {
+            return INT16_MAX;
+        }
 
-                etatVisite[etatCurr] = profondeurCurr;
+                etatVisite[hash] = profondeurCurr;
                 /**
                  * On initialise un tableau pour stocker les 4 voisin de l'état courant
                  */

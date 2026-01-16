@@ -164,7 +164,7 @@ namespace sokoban {
             Rapport resoudre(const Level& niveau, const Etat& etatInitial) override;
         private:
             int idaStarRec(const Level& niveau, const Etat& etatCurr, 
-                std::unordered_map<Etat, int, EtatHash> &etatVisite, 
+                std::unordered_map<u_int64_t, int> &etatVisite, 
                 std::vector<Direction> &cheminCurr, int& noeudExplore, 
                 const DistanceMap& dMap, int profondeurCurr, int limite);
     };

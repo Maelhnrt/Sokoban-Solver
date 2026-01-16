@@ -114,8 +114,8 @@ namespace sokoban {
              */
             int nbColonnes = 10;
             int nbLignes = 10;
-            float tailleCase = 64.0f; // Taille d'une tuile (ex: 64x64 pixels)
-            float decalageX = 300.0f;  // Marge à gauche de l'écran
+            float tailleCase = 64.0f;
+            float decalageX = 300.0f;
             float decalageY = 75.0f;
             for(int x = 0; x < nbColonnes; x++){
                 for(int y = 0; y < nbLignes; y++){
