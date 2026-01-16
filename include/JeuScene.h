@@ -30,7 +30,6 @@ private:
     Level level_;
     Etat etat_;
     std::unique_ptr<Game> game_;
-
     
     // Variables pour le message "Bloqué"
     sf::Text texteBloque_;

@@ -414,6 +414,7 @@ namespace sokoban
         window.draw(nb_niv);
     }
 
+    
     bool JeuScene::chargerNiveau(int niveau)
     {
         Level lvl;
