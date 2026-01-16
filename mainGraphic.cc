@@ -24,6 +24,13 @@ namespace sokoban {
         };
         std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Quitter"};
 
+        sf::RenderWindow fenetreJeu(
+            sf::VideoMode(1280, 720),
+            "SOKOBAN",
+            sf::Style::Titlebar | sf::Style::Close 
+        );
+
+        fenetreJeu.setFramerateLimit(60);
         MenuScene menu(nomOption, typeOption, changeurScene); 
         SelectionNiveauScene selection(changeurScene);
         ScoreScene score(changeurScene);
@@ -32,12 +39,6 @@ namespace sokoban {
 
         const int tileSize = 128;
 
-        sf::RenderWindow fenetreJeu(
-            sf::VideoMode(1280, 720),
-            "SOKOBAN",
-            sf::Style::Titlebar | sf::Style::Close 
-        );
-        fenetreJeu.setFramerateLimit(60);
 
         AffichageGraphique gfx;
         gfx.setWindow(&fenetreJeu);
