@@ -11,6 +11,8 @@
 #include "include/JeuScene.h"
 #include "include/ReglesScene.h"
 #include "include/EditeurNiveauScene.h"
+#include "include/CreditScene.h"
+
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp>
 #include <SFML/Window.hpp>
@@ -20,9 +22,9 @@ namespace sokoban {
         ChangementScene changeurScene;
 
         std::vector<SceneType> typeOption = {
-            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Editeur, SceneType::Quitter
+            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Editeur, SceneType::Quitter, SceneType::Credit
         };
-        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Quitter"};
+        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Quitter", "Credit"};
 
         sf::RenderWindow fenetreJeu(
             sf::VideoMode(1280, 720),
@@ -36,6 +38,7 @@ namespace sokoban {
         ScoreScene score(changeurScene);
         ReglesScene regles(changeurScene);
         EditeurNiveauScene editeur(changeurScene);
+        CreditScene credit(changeurScene);
 
         const int tileSize = 128;
 
@@ -83,6 +86,8 @@ namespace sokoban {
                     regles.gererEvenement(ev);
                 }else if(typeCourant == SceneType::Editeur){
                     editeur.gererEvenement(ev);
+                }else if(typeCourant == SceneType::Credit){
+                    credit.gererEvenement(ev);
                 }
                 if (typeCourant == SceneType::Quitter) {
                     fenetreJeu.close();
@@ -125,6 +130,8 @@ namespace sokoban {
                 regles.dessiner(fenetreJeu);
             } else if(s == SceneType::Editeur){
                 editeur.dessiner(fenetreJeu);
+            }else if(typeCourant == SceneType::Credit){
+                credit.dessiner(fenetreJeu);
             }
 
             fenetreJeu.display();

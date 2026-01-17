@@ -5,7 +5,7 @@
 #include "../include/Scene.h"
 
 namespace sokoban {
-    enum class SceneType {Menu, Jeu, Victoire, Regles, Score, Editeur, Niveau, Quitter};
+    enum class SceneType {Menu, Jeu, Victoire, Regles, Score, Editeur, Credit, Niveau, Quitter};
 
     class ChangementScene {
         public:

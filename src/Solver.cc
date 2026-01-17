@@ -791,7 +791,7 @@ namespace sokoban {
         /**
          * Boucle limite croissante
          */
-        while (limite < 200)
+        while (limite < 2000)
         {
             if (Solver::arretDemande)
                 break; // Arrêt immédiat si demandé
