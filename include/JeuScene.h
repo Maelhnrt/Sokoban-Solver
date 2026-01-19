@@ -29,6 +29,7 @@ private:
     int niveau_;
     Level level_;
     Etat etat_;
+    bool estBonus_;
     std::unique_ptr<Game> game_;
     
     // Variables pour le message "Bloqué"
@@ -107,7 +108,7 @@ public:
      * @param m Référence vers le manager pour changer de scène après une victoire
      * @param gfx Référence vers l'affichage graphique
      */
-    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window);
+    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window, bool estBonus);
 
     /**
      * Gère les touches en appelant game.deplacerJoueur()

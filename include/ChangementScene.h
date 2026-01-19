@@ -12,23 +12,32 @@ namespace sokoban {
             ChangementScene();
             /**
              * Change la scene courante et dessine la nouvelle scene dans la fenêtre
-             * @param fenetre fenetre courante du jeu 
+             * 
+             * @param s scene courante du jeu
+             * @param niveau niveau vers lequel on veut aller
+             * @param estBonus vrai si le niveau est un niveau bonus faux sinon 
              * 
              */
-            void changerScene(SceneType s, int niveau = 0);
+            void changerScene(SceneType s, int niveau = 0, bool estBonus = false);
 
             /**
-             * Permet de récuperer la scène courante
-             * 
+             * @return Retourne la scene courante
              */
             SceneType getSceneCurr() const;
 
-            // récupérer le niveau sélectionné
+            /**
+             * @return Retourne le niveau courant
+             */
             int getNiveauSelect() const;
+            /**
+             * @return retourne vrai si le niveaux est bonus faux sinon
+             */
+            bool getEstBonus() const;
 
         private:
             SceneType sceneCurr = SceneType::Menu;
             int niveauSelect = 0;
+            bool estBonus_ = false;
     };
 }
 

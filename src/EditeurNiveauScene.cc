@@ -10,10 +10,11 @@
 
 namespace sokoban {
     EditeurNiveauScene::EditeurNiveauScene(ChangementScene& m)
-    : manager(m), 
+    : manager(m),
     joueurPlace(false),
     estAffichePopUp(false),
-    outilCurr(TypeOutil::Aucun)
+    outilCurr(TypeOutil::Aucun),
+    estAJourLvlBonus(false)
     {
         //Chargement des assets
         //police
@@ -385,16 +386,6 @@ namespace sokoban {
 //                  FONCTION INTERNE A LA CLASSE
 //=================================================================//
 
-
-    void EditeurNiveauScene::mettreAJourBoutonSprite(){
-        for(auto &i : boutonsInterface_){
-            if(i.type != outilCurr){
-                i.estSelect = false;
-                i.rect.setFillColor(sf::Color(50, 50, 50));
-            }
-        }
-    }
-
     void EditeurNiveauScene::actionReset(){
         joueurPlace = false;
         for(auto &i : boutonsPlateau_){
@@ -403,60 +394,13 @@ namespace sokoban {
         }
     }
 
-
-    void EditeurNiveauScene::creerPlateauSolver(Level &l, Etat &e){
-        int x = 0;
-        int y = 0;
-        std::set<Position> tabPosCaisse;
-        for(const auto &i : boutonsPlateau_){
-            if(x == 10){
-                x = 0;
-                y+=1;
-            }
-            Position p;
-            p.x = x;
-            p.y = y;
-            switch (i.type)
-            {
-            case TypeOutil::Caisse:
-                tabPosCaisse.insert(p);
-                break;
-            case TypeOutil::Mur:
-                l.setWall(p, true);
-                break;
-            case TypeOutil::Sol:
-                l.setFloor(p, true);
-                break;
-            case TypeOutil::Joueur:
-                l.setFloor(p, true);
-                e.positionJoueur = p;
-                break;
-            case TypeOutil::Objectif:
-                l.setGoal(p, true);
-                break;
-            case TypeOutil::CaisseSurObj:
-                l.setGoal(p, true);
-                tabPosCaisse.insert(p);
-                break;
-            case TypeOutil::JoueurSurObj:
-                e.positionJoueur = p;
-                l.setGoal(p, true);
-                break;
-            default:
-                break;
-            }
-            x++;
-        }
-        e.positionCaisse = tabPosCaisse;
-    }
-
-
     void EditeurNiveauScene::actionTester(){
         if(!verifPlateau()){
             return;
         }
         Level l(10, 10);
         Etat e;
+        creerPlateauSolver(l, e);
         if(testerPlateau(l, e)){
             afficherPopUp("Solution trouvee : Plateau fonctionnel vous pouvez l'ajouter.\n", false);
         }else{
@@ -471,10 +415,12 @@ namespace sokoban {
         }
         Level l(10, 10);
         Etat e;
+        creerPlateauSolver(l, e);
         if(!testerPlateau(l, e)){
             afficherPopUp("Pas de solution : Plateau invalide.\n", true);
             return;
         }
+
         int nbLastLvlCreer = getProchainLvlCreer();
 
         if(nbLastLvlCreer > 10){
@@ -483,11 +429,12 @@ namespace sokoban {
         }
 
         std::string name = "B_" + std::to_string(nbLastLvlCreer) + ".txt";
-
+        
         if(!ecrireFichierNiveau(l, e, name)){
             afficherPopUp("Echec de la création du niveau.\n", true);
         }else{
             afficherPopUp("Niveau ajoute a la selection des niveaux.\n", false);
+            estAJourLvlBonus = false;
         }
     }
 
@@ -537,8 +484,53 @@ namespace sokoban {
         //TODO
     }
 
+    void EditeurNiveauScene::creerPlateauSolver(Level &l, Etat &e){
+        int x = 0;
+        int y = 0;
+        std::set<Position> tabPosCaisse;
+        for(const auto &i : boutonsPlateau_){
+            if(x == 10){
+                x = 0;
+                y += 1;
+            }
+            Position p;
+            p.x = x;
+            p.y = y;
+            switch (i.type)
+            {
+            case TypeOutil::Caisse:
+                tabPosCaisse.insert(p);
+                break;
+            case TypeOutil::Mur:
+                l.setWall(p, true);
+                break;
+            case TypeOutil::Sol:
+                l.setFloor(p, true);
+                break;
+            case TypeOutil::Joueur:
+                l.setFloor(p, true);
+                e.positionJoueur = p;
+                break;
+            case TypeOutil::Objectif:
+                l.setGoal(p, true);
+                break;
+            case TypeOutil::CaisseSurObj:
+                l.setGoal(p, true);
+                tabPosCaisse.insert(p);
+                break;
+            case TypeOutil::JoueurSurObj:
+                e.positionJoueur = p;
+                l.setGoal(p, true);
+                break;
+            default:
+                break;
+            }
+            x++;
+        }
+        e.positionCaisse = tabPosCaisse;
+    }
+
     bool EditeurNiveauScene::testerPlateau(Level &l, Etat &e){
-        creerPlateauSolver(l, e);
         SolverBackTracking s;
         Rapport r = s.resoudre(l, e);
         return r.resolu;
@@ -571,6 +563,105 @@ namespace sokoban {
         return true;
     }
 
+    bool EditeurNiveauScene::ecrireFichierNiveau(Level &l, Etat &e, std::string name){
+        std::cout << "\n";
+        std::string filename = "Niveau/" + name;
+        std::fstream output_fstream;
+        //création du fichier
+        output_fstream.open(filename, std::ios_base::app);
+        if (!output_fstream.is_open()) {
+            std::cerr << "Impossible d'ouvrir le fichier " << filename << '\n';
+            return false;
+        } else {
+            for(int i = 0; i < 12; i++){
+                for(int j = 0; j < 12; j++){
+                    //on rajoute des murs tout autour du niveau pour éviter que tout soit masqué
+                    if(i == 0 
+                    || j == 0
+                    || i == 11 
+                    || j == 11){
+                        output_fstream << "#";
+                        continue;
+                    }
+                    Position p;
+                    p.x = i - 1; p.y = j - 1;
+                    if(l.isWall(p)){
+                        output_fstream << "#";
+                    }else if(l.isGoal(p)){
+                        if(e.positionJoueur == p){
+                            output_fstream << "+";
+                        }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
+                            output_fstream << "*";
+                        }else {
+                            output_fstream << ".";
+                        }
+                    }else if(l.isFloor(p)){
+                        if(e.positionJoueur == p){
+                            output_fstream << "@";
+                        }else{
+                            output_fstream << " ";
+                        }
+                    }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
+                        output_fstream << "$";
+                    }
+                }
+                output_fstream << "\n";
+            }
+        }
+        return true;
+    }
+
+
+    std::vector<int>& EditeurNiveauScene::getNbNiveauEd(){
+        if(estAJourLvlBonus){
+            return nomLvlBonus_;
+        }
+        nomLvlBonus_.clear();
+        DIR *dir;
+        struct dirent *diread;
+
+        if ((dir = opendir("Niveau/")) != nullptr) {
+            while ((diread = readdir(dir)) != nullptr) {
+                if(diread->d_name[0] == 'B'){
+                    std::string nomFic = diread->d_name;
+                    int num = std::stoi(nomFic.substr(2)); // on prend que le numero des niveau B_
+                    nomLvlBonus_.push_back(num);
+                }
+            }
+            closedir(dir);
+        } else {
+            std::cerr << "Erreur lors de l'ouverture du dossier Niveau\n";
+        }
+
+        std::sort(nomLvlBonus_.begin(), nomLvlBonus_.end());
+        std::cout << "Fichier niveau :"; 
+        for (auto file : nomLvlBonus_){
+            std::cout << file << " | ";
+        } 
+        std::cout << "\n";
+
+        estAJourLvlBonus = true;
+        return nomLvlBonus_;
+        
+    }
+
+    int EditeurNiveauScene::getProchainLvlCreer(){
+        std::vector<int> files = getNbNiveauEd();
+        int res = 1;
+        if(files.empty()){
+            return 1;
+        }else{
+            for(int i : files){
+                if(res != i){
+                    std::cout << "Prochain niveau : " << res << "\n";
+                    return res;
+                }
+                res++;
+            }
+        }
+        std::cout << "Prochain niveau : " << res << "\n";
+        return res;
+    }
 
     void EditeurNiveauScene::afficherPopUp(std::string msg, bool estErr){
         fondPopup_.setPosition(320, 300);
@@ -601,94 +692,6 @@ namespace sokoban {
         estAffichePopUp = true;
     }
 
-
-    bool EditeurNiveauScene::ecrireFichierNiveau(Level &l, Etat &e, std::string name){
-        std::string filename = "Niveau/" + name;
-        std::fstream output_fstream;
-        //création du fichier
-        output_fstream.open(filename, std::ios_base::app);
-        if (!output_fstream.is_open()) {
-            std::cerr << "Impossible d'ouvrir le fichier " << filename << '\n';
-            return false;
-        } else {
-            for(int i = 0; i < 10; i++){
-                for(int j = 0; j < 10; j++){
-                    Position p;
-                    p.x = i; p.y = j;
-                    if(l.isWall(p)){
-                        output_fstream << "#";
-                    }else if(l.isGoal(p)){
-                        if(e.positionJoueur == p){
-                            output_fstream << "+";
-                        }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
-                            output_fstream << "*";
-                        }else {
-                            output_fstream << ".";
-                        }
-                    }else if(l.isFloor(p)){
-                        if(e.positionJoueur == p){
-                            output_fstream << "@";
-                        }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
-                            output_fstream << "$";
-                        }else{
-                            output_fstream << " ";
-                        }
-                    }
-                }
-                output_fstream << "\n";
-            }
-        }
-        return true;
-    }
-
-
-    std::vector<int> EditeurNiveauScene::getNbNiveauEd(){
-        DIR *dir;
-        struct dirent *diread;
-        std::vector<int> files;
-
-        if ((dir = opendir("Niveau/")) != nullptr) {
-            while ((diread = readdir(dir)) != nullptr) {
-                if(diread->d_name[0] == 'B'){
-                    std::string nomFic = diread->d_name;
-                    int num = std::stoi(nomFic.substr(2)); // on prend que le numero des niveau B_
-                    files.push_back(num);
-                }
-            }
-            closedir(dir);
-        } else {
-            std::cerr << "Erreur lors de l'ouverture du dossier Niveau\n";
-        }
-
-        std::sort(files.begin(), files.end());
-        std::cout << "Fichier niveau :"; 
-        for (auto file : files){
-            std::cout << file << " | ";
-        } 
-        std::cout << "\n";
-
-        return files;
-        
-    }
-
-    int EditeurNiveauScene::getProchainLvlCreer(){
-        std::vector<int> files = getNbNiveauEd();
-        int res = 1;
-        if(files.empty()){
-            return 1;
-        }else{
-            for(int i : files){
-                if(res != i){
-                    std::cout << "Prochain niveau : " << res << "\n";
-                    return res;
-                }
-                res++;
-            }
-        }
-        std::cout << "Prochain niveau : " << res << "\n";
-        return res;
-    }
-
     void EditeurNiveauScene::creerBoutonGestio(){
         std::vector<int> niveaux = getNbNiveauEd();
         for(auto i : niveaux){
@@ -707,14 +710,20 @@ namespace sokoban {
 
                 sf::RectangleShape rect;
                 sf::Text texte;
-
+                texte.setFont(police);
                 rect.setSize(tabSize[index]);
                 
                 j.texte.setString(tabTexte[i]);
                 index++;
             }
-            
-            
+        }
+    }
+    void EditeurNiveauScene::mettreAJourBoutonSprite(){
+        for(auto &i : boutonsInterface_){
+            if(i.type != outilCurr){
+                i.estSelect = false;
+                i.rect.setFillColor(sf::Color(50, 50, 50));
+            }
         }
     }
 }

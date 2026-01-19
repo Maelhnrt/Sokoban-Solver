@@ -34,11 +34,11 @@ namespace sokoban {
 
         fenetreJeu.setFramerateLimit(60);
         MenuScene menu(nomOption, typeOption, changeurScene); 
-        SelectionNiveauScene selection(changeurScene);
         ScoreScene score(changeurScene);
         ReglesScene regles(changeurScene);
         EditeurNiveauScene editeur(changeurScene);
         CreditScene credit(changeurScene);
+        SelectionNiveauScene selection(changeurScene, editeur);
 
         const int tileSize = 128;
 
@@ -99,7 +99,10 @@ namespace sokoban {
 
             if (scenePrecedente != SceneType::Jeu && changeurScene.getSceneCurr() == SceneType::Jeu) {
                 int niveauChoisi = changeurScene.getNiveauSelect();
-                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx, fenetreJeu);
+                bool estBonus = changeurScene.getEstBonus();
+                std::string msg = estBonus ? " Bonus" : " Classique";
+                std::cout << "CHARGEMENT DU NIVEAU : " << niveauChoisi << msg << "\n";
+                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx, fenetreJeu, estBonus);
             }
 
             if (scenePrecedente == SceneType::Jeu && changeurScene.getSceneCurr() != SceneType::Jeu) {

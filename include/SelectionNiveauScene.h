@@ -1,6 +1,8 @@
 #ifndef SOKOBAN_SELECTION_NIVEAU_SCENE_H
 #define SOKOBAN_SELECTION_NIVEAU_SCENE_H
 
+#include "EditeurNiveauScene.h"
+
 #include "Scene.h"
 #include "Progression.h"
 #include "ChangementScene.h"
@@ -15,12 +17,20 @@ private:
     sf::Font police;
     sf::Text titre;
     
+    bool estBonus_;
+
     // boutons pour les niveaux 
     std::vector<sf::RectangleShape> boutons;
     std::vector<sf::Text> textesBoutons;
 
+    //boutons pour les niveaux bonus
+    std::vector<sf::RectangleShape> boutonsBonus;
+    std::vector<sf::Text> textesBoutonsBonus;
+    //editeur de niveau pour savoir si notre affichage est a jour
+    EditeurNiveauScene &editeur_;
+
 public:
-    SelectionNiveauScene(ChangementScene& m);
+    SelectionNiveauScene(ChangementScene& m, EditeurNiveauScene &ed);
 
     /**
      * Vérifie si on a cliqué sur un bouton débloqué.

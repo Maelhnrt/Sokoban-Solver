@@ -15,7 +15,7 @@ namespace sokoban
         return oss.str();
     }
 
-    JeuScene::JeuScene(int niveau, ChangementScene &m, AffichageGraphique &gfx, sf::RenderWindow &window)
+    JeuScene::JeuScene(int niveau, ChangementScene &m, AffichageGraphique &gfx, sf::RenderWindow &window, bool estBonus)
 
         : niveau_(niveau),
           fenetreJeu(window),
@@ -26,7 +26,7 @@ namespace sokoban
           animationEnCours_(false),
           indexSolution_(0)
     {
-
+        estBonus_ = estBonus;
         if (!chargerNiveau(niveau_))
         {
             manager_.changerScene(SceneType::Menu, 0);
@@ -424,7 +424,13 @@ namespace sokoban
 
         try
         {
-            ChargeurNiveau::charger(nomNiveau(niveau), lvl, etat);
+            if(!estBonus_){
+                ChargeurNiveau::charger(nomNiveau(niveau), lvl, etat);
+            }else{
+                std::string chemin = "./Niveau/B_" + std::to_string(niveau) + ".txt";
+                std::cout << "CHARGEMENT DU FICHIER : " << chemin << "\n";
+                ChargeurNiveau::charger(chemin, lvl, etat);
+            }
         }
         catch (...)
         {

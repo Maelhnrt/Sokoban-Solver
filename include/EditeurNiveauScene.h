@@ -102,6 +102,10 @@ namespace sokoban{
             //boutons du gestionnaire : supprimer, afficher aperçu, charger
             std::vector<BoutonGestionnaire> boutonGestio_;
 
+            //memorise les niveau bonus creer
+            std::vector<int> nomLvlBonus_;
+            //indique si la liste des niveau bonus est à jour
+            bool estAJourLvlBonus;
             /**
              * @brief Met à jour l'affichage des boutons de l'éditeur (mur, caisse ...)
              * Bleu si selectionné noir sinon
@@ -167,11 +171,6 @@ namespace sokoban{
              */
             bool ecrireFichierNiveau(Level &l, Etat &e, std::string name);
             /**
-             * 
-             * @return Retourne un tableau coontenant les numeros des niveaux creer
-             */
-            std::vector<int> getNbNiveauEd();
-            /**
              * @return Retourne le premier numero libre entre 1 et 10 pour la creation d'un niveau
              */
             int getProchainLvlCreer();
@@ -201,6 +200,12 @@ namespace sokoban{
              * Dessine les textes de l'editeur dans la fenêtre
              */
             void dessiner(sf::RenderWindow& window) override;
+
+            /**
+             * 
+             * @return Retourne nomLvlBonus_ si il est à jour sinon il est reacalculé avant d'être retourné 
+             */
+            std::vector<int>& getNbNiveauEd();
     };
 }
 
