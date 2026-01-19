@@ -8,6 +8,7 @@
 
 #include <vector>
 #include <map>
+#include <string>
 
 #include <SFML/Graphics.hpp>
 #include <SFML/System.hpp> 
@@ -26,9 +27,15 @@ namespace sokoban{
                 CaisseSurObj,
                 JoueurSurObj,
 
+                ActionGenererNiveau,
+                ActionGestionnaireNiveau,
                 ActionReset,
                 ActionTester,
                 ActionAjouter,
+
+                ActionSupprimer,
+                ActionAperçu,
+                ActionCharger,
 
                 Aucun // par defaut lorsqu'on lance la page
             };
@@ -42,12 +49,21 @@ namespace sokoban{
                 bool aUnSprite; //vrai si le bouton contient une image
                 bool estSelect; //vrai si l'outil est selectionné dans l'editeur
             };
+            //structure speciale pour les boutons du gestionnaire
+            struct BoutonGestionnaire{
+                TypeOutil type;
+                sf::RectangleShape rect;
+                sf::Text texte;
+                int numLvl;
+            };
 
             //Structure pour les cases de la grille
             struct CaseGrille {
                 TypeOutil type;
                 sf::Sprite sprite;
             };
+
+
             ChangementScene& manager;
 
             //hauteur et largeur du plateau de jeu
@@ -64,10 +80,13 @@ namespace sokoban{
 
             //PopUp des messages informatifs
             bool estAffichePopUp; //vrai si la popup de message d'erreur est affiché
+            bool estAfficheGestionnaire; //vrai si la popup du gestionnaire est affiché
             sf::RectangleShape fondPopup_;
             sf::Text titrePopup_;
             sf::Text textePopup_;
             sf::Text infoPopup_;
+
+            sf::Text infoRetourMenu;
 
             TypeOutil outilCurr; //outil courant selectionné dans l'éditeur
 
@@ -80,6 +99,8 @@ namespace sokoban{
             //boutons plateau (chaque case de l'editeur est un bouton sur lequel on peut changer l'image)
             std::vector<CaseGrille> boutonsPlateau_;
 
+            //boutons du gestionnaire : supprimer, afficher aperçu, charger
+            std::vector<BoutonGestionnaire> boutonGestio_;
 
             /**
              * @brief Met à jour l'affichage des boutons de l'éditeur (mur, caisse ...)
@@ -106,15 +127,59 @@ namespace sokoban{
              */
             void actionAjouter();
             /**
+             * @brief genere un niveau aleatoirement
+             */
+            void actionGenerer();
+            /**
+             * @brief affiche le gestionnaire de niveau
+             */
+            void actionGestionnaire();
+            /**
              * @brief verifie si le plateau creer est valide
+             * 
+             * @return Retourne vrai si le plateau est valide faux sinon
              */
             bool verifPlateau();
+            /**
+             * @brief Teste si un plateau est solvable ou non
+             * 
+             * @param l information statique du plateau (mur sol objectif)
+             * @param e information dynamique du plateau (joueur caisse)
+             * 
+             * @return Retourne true si le plateau est solvable faux sinon
+             */
+            bool testerPlateau(Level &l, Etat &e);
             /**
              * @brief Affiche un pop up avec un message d'erreur
              * 
              * @param msg message d'erreur afficher sur la popup
+             * @param estErr indique si le message est une erreur ou une info pour le joueur
              */
-            void afficherPopUp(std::string msg);
+            void afficherPopUp(std::string msg, bool estErr);
+            /**
+             * @brief Ecrit le plateau creer dans l'editeur dans un fichier texte
+             * 
+             * @param l information statique du plateau (mur sol objectif)
+             * @param e information dynamique du plateau (joueur caisse)
+             * @param name nom du niveau a créer
+             * 
+             * @return Retourne vrai si l'écriture a fonctionné faux sinon
+             */
+            bool ecrireFichierNiveau(Level &l, Etat &e, std::string name);
+            /**
+             * 
+             * @return Retourne un tableau coontenant les numeros des niveaux creer
+             */
+            std::vector<int> getNbNiveauEd();
+            /**
+             * @return Retourne le premier numero libre entre 1 et 10 pour la creation d'un niveau
+             */
+            int getProchainLvlCreer();
+            /**
+             * @brief Creer les 3 boutons pour chaque niveau du gestionnaire
+             * 
+             */
+            void creerBoutonGestio();
 
         public:
             /**

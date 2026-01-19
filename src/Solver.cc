@@ -878,7 +878,6 @@ namespace sokoban {
         {
             return INT16_MAX;
         }
-
         etatVisite[hash] = profondeurCurr;
         /**
          * On initialise un tableau pour stocker les 4 voisin de l'état courant

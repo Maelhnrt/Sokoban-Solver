@@ -22,9 +22,9 @@ namespace sokoban {
         ChangementScene changeurScene;
 
         std::vector<SceneType> typeOption = {
-            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Editeur, SceneType::Quitter, SceneType::Credit
+            SceneType::Jeu, SceneType::Niveau, SceneType::Regles, SceneType::Score, SceneType::Editeur, SceneType::Credit, SceneType::Quitter
         };
-        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Quitter", "Credit"};
+        std::vector<std::string> nomOption = {"Jouer", "Niveaux", "Regles", "Score", "Editeur", "Credit", "Quitter"};
 
         sf::RenderWindow fenetreJeu(
             sf::VideoMode(1280, 720),
