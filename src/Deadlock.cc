@@ -90,8 +90,8 @@ namespace sokoban {
         return (wH && wG) || (wH && wD) || (wB && wG) || (wB && wD);
     }
 
-    bool Deadlock::isWallDeadlock(const Level& niveau, Position p) {
-        if (niveau.isGoal(p)) return false;
+    bool Deadlock::isWallDeadlock(const Level& niveau, const Etat& e, Position p) {
+        
 
         auto isWallSafe = [&](int x, int y) {
             if (!niveau.inBounds({x, y})) return true;
@@ -114,6 +114,37 @@ namespace sokoban {
             return false;
         };
 
+        
+        int dx[] = {0, 0, -1, 1}; // {2, 3} = changement en x
+        int dy[] = {-1, 1, 0, 0}; // {0, 1} = changement en y
+
+        for (int i = 0; i < 4; ++i) {
+            Position murDir = {p.x + dx[i], p.y + dy[i]};
+
+            if (niveau.isWall(murDir)) {
+                std::vector<int> axeVoisins;
+
+                if (dx[i] == 0) axeVoisins = {2, 3}; // pour le dx et dy
+                else axeVoisins = {0, 1};
+
+                for (int j : axeVoisins) {
+                    Position voisin = {p.x + dx[j], p.y + dy[j]};
+
+                    if (e.positionCaisse.count(voisin)) {
+                        Position murVoisin = {voisin.x + dx[i], voisin.y + dy[i]};
+
+                        if (niveau.isWall(murVoisin)) {
+                            if (!niveau.isGoal(p) || !niveau.isGoal(voisin)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (niveau.isGoal(p)) return false; 
+        
         bool murHaut = isWallSafe(p.x, p.y - 1);
         bool murBas = isWallSafe(p.x, p.y + 1);
 
@@ -185,7 +216,7 @@ namespace sokoban {
         for (const auto& c : e.positionCaisse) {
             if (isCornerDeadlock(niveau, c)) return true;
 
-            if (isWallDeadlock(niveau, c)) return true;
+            if (Deadlock::isWallDeadlock(niveau, e, c)) return true;
         }
 
         auto estOccup = [&](const Position& p) {
@@ -220,5 +251,23 @@ namespace sokoban {
         }
         return false;
 
+    }
+
+    bool Deadlock::isBlocked(const Level& niveau, const Etat& e, Position p) {
+        return niveau.isWall(p) || e.positionCaisse.count(p);
+    }
+
+    bool Deadlock::freezeDeadlockLocal(const Level& niveau, const Etat& e, Position boxPos) {
+        if (niveau.isGoal(boxPos)) return false;
+
+        bool blockL = isBlocked(niveau, e, {boxPos.x - 1, boxPos.y});
+        bool blockR = isBlocked(niveau, e, {boxPos.x + 1, boxPos.y});
+        bool blockU = isBlocked(niveau, e, {boxPos.x, boxPos.y - 1});
+        bool blockD = isBlocked(niveau, e, {boxPos.x, boxPos.y + 1});
+
+        bool stuckH = blockL && blockR;
+        bool stuckV = blockU && blockD;
+
+        return stuckH && stuckV;
     }
 }

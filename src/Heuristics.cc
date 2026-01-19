@@ -262,6 +262,28 @@ namespace sokoban {
         return best;
     }
 
+    int Heuristics::getOrganisePenalty(const Level& niveau, const Etat& e) {
+        int penalty = 0;
+        int dx[] = {0, 0, -1, 1};
+        int dy[] = {-1, 1, 0, 0};
+
+        for (const auto& box : e.positionCaisse) {
+            if (!niveau.isGoal(box)) {
+                for (int i = 0; i < 4; ++i) {
+                    Position voisin = {box.x + dx[i], box.y + dy[i]};
+
+                    if (e.positionCaisse.count(voisin) && !niveau.isGoal(voisin)) {
+                        penalty = penalty + 2;
+                    } else if (niveau.isWall(voisin)) {
+                        penalty++;
+                    }
+                }
+            }
+        }
+
+        return penalty;
+    }
+
 
     HopcroftKarp::HopcroftKarp(int leftSize, int rightSize)
         : nL(leftSize), nR(rightSize),

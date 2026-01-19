@@ -28,9 +28,9 @@ namespace sokoban {
         static bool isCornerDeadlock(const Level& niveau, Position p);
 
         /**
-         * @brief Détecte si une caisse poussée sur un mur est un deadlock
+         * @brief Détecte si une caisse poussée vers un mur est un deadlock
          */
-        static bool isWallDeadlock(const Level& niveau, Position p);
+        static bool isWallDeadlock(const Level& niveau, const Etat& e, Position p);
 
         /**
          * @brief Détection de Deadlock Dynamique 2x2.
@@ -45,6 +45,16 @@ namespace sokoban {
          * ou dans un coin. Plus lent, utilisé par BFS/Greedy/Backtracking.
          */
         static bool estBloque(const Level& niveau, const Etat& e);
+
+        /**
+         * @brief Renvoie vrai si un mur ou une caisse se trouve à la position p
+         */
+        static bool isBlocked(const Level& niveau, const Etat& e, Position p);
+
+        /**
+         * @brief Vérifie si une caisse est bloquée par des murs et des caisses environnant
+         */
+        static bool freezeDeadlockLocal(const Level& niveau, const Etat& e, Position posBox);
     };
 }
 

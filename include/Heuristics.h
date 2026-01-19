@@ -108,6 +108,14 @@ namespace sokoban {
              * @brief renvoie la distance minimum jusqu'au premier objectif
              */
             static int minDistToAnyGoal(const std::vector<sokoban::Heuristics::DistanceMap>& maps, const sokoban::Position& p);
+
+            /**
+             * @brief renvoie un score heuristique de pénalité pour le désordre des caisses
+             * @param niveau le niveau du sokoban (murs et les objectifs)
+             * @param e l'etat actuel du sokoban (position du joueur et des caisses)
+             * @return un entier qui obligera le A* à organiser les caisses
+             */
+            static int getOrganisePenalty(const Level& niveau, const Etat& e);
     };
 
     /**

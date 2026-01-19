@@ -16,6 +16,11 @@
 #include <memory>
 #include <algorithm>
 
+// pour annuler un solver :
+// return {};
+// à mettre au début d'un solver
+
+
 namespace sokoban {
 
     // =======================================================
@@ -232,32 +237,7 @@ namespace sokoban {
     return cheminFinal;
   }
 
-  static inline int minDistToAnyGoal(const std::vector<sokoban::Heuristics::DistanceMap>& maps,
-                                   const sokoban::Position& p) {
-    int best = 10000;
-    for (const auto& m : maps) {
-      best = std::min(best, m[p.y][p.x]);
-    }
-    return best;
-  }
-
-  static inline bool isBlocked(const Level& niveau, const Etat& e, Position p) {
-    return niveau.isWall(p) || e.positionCaisse.count(p);
-  }
-
-  static inline bool freezeDeadlockLocal(const Level& niveau, const Etat& e, Position boxPos) {
-    if (niveau.isGoal(boxPos)) return false;
-
-    bool blockL = isBlocked(niveau, e, {boxPos.x - 1, boxPos.y});
-    bool blockR = isBlocked(niveau, e, {boxPos.x + 1, boxPos.y});
-    bool blockU = isBlocked(niveau, e, {boxPos.x, boxPos.y - 1});
-    bool blockD = isBlocked(niveau, e, {boxPos.x, boxPos.y + 1});
-
-    bool stuckH = blockL && blockR;
-    bool stuckV = blockU && blockD;
-
-    return stuckH && stuckV;
-  }
+  
 
 
     // =========================================================
@@ -265,33 +245,35 @@ namespace sokoban {
     // =========================================================
 
   Rapport SolverAStar::resoudre(const Level &niveau, const Etat &etatInitial) {
-    auto tStart = std::chrono::high_resolution_clock::now();
+    auto tStart = std::chrono::high_resolution_clock::now(); // chrono start
 
     {
-      std::lock_guard<std::mutex> lock(zobristMutex);
-      g_zobrist.init(niveau.getWidth(), niveau.getHeight());
+      std::lock_guard<std::mutex> lock(zobristMutex); // verouille l'accès à Zobrist
+      g_zobrist.init(niveau.getWidth(), niveau.getHeight()); // lance le hashing
     }
 
-    auto isSafeGrid = Deadlock::construireSafeMap(niveau);
-    auto mapsDistances = Heuristics::precalculerDistancesVersButs(niveau);
-    int w = niveau.getWidth();
+    auto isSafeGrid = Deadlock::construireSafeMap(niveau); // repère toutes les cases où la caisse ne doit pas aller
+    auto mapsDistances = Heuristics::precalculerDistancesVersButs(niveau); // on calcule les distances de chaque caisse vers les objectifs distincts
+    int w = niveau.getWidth(); // la largeur du niveau
 
     for (const auto &c : etatInitial.positionCaisse) {
       if (!isSafeGrid[c.y * w + c.x])
         return {"A* (Deadlock Init)", false, 0, 0, 0, {}};
     }
+
     int nbCaisses = etatInitial.positionCaisse.size();
     int POIDS_H = 1;
+    int hDesordre = 0;
 
-    // Si beaucoup de caisses, on force l'algo à être très glouton
+    // Si peu de caisses, on force l'algo à être très glouton
     // On sacrifie la longueur du chemin pour trouver une solution vite
-    if (nbCaisses >= 4)
-      POIDS_H = 1;
+    if (nbCaisses < 8)
+        hDesordre = Heuristics::getOrganisePenalty(niveau, etatInitial);
 
-          std::priority_queue<std::shared_ptr<NodeAStar>,
+    std::priority_queue<std::shared_ptr<NodeAStar>,
                               std::vector<std::shared_ptr<NodeAStar>>,
                               CompareNodeAStar>
-              openSet;
+                                openSet;
     std::unordered_map<size_t, int> closedSet;
 
     auto n = std::make_shared<NodeAStar>();
@@ -302,7 +284,7 @@ namespace sokoban {
     etatCanon.positionJoueur = getCanonicalPos(niveau, etatInitial);
     n->hashCanonique = g_zobrist.hash(etatCanon);
     n->cout_g = 0;
-    n->cout_h = Heuristics::scoreHungarian(etatInitial, mapsDistances);
+    n->cout_h = Heuristics::scoreHungarian(etatInitial, mapsDistances) + hDesordre;
     n->cout_f = n->cout_g + (POIDS_H * n->cout_h);
     n->parent = nullptr;
 
@@ -394,13 +376,10 @@ namespace sokoban {
           if (!isSafeGrid[pushTo.y * w + pushTo.x])
             continue;
 
-          if (!niveau.inBounds(pushFrom))
-            continue;
-
           if (!isAccessibleMap[pushFrom.y * w + pushFrom.x])
             continue;
 
-          if (!niveau.isGoal(pushTo) && minDistToAnyGoal(mapsDistances, pushTo) >= 10000)
+          if (!niveau.isGoal(pushTo) && Heuristics::minDistToAnyGoal(mapsDistances, pushTo) >= 10000)
             continue;
 
           Etat nextState = current->etatReel;
@@ -410,7 +389,7 @@ namespace sokoban {
 
           bool impossible = false;
           for (const auto& c : nextState.positionCaisse) {
-            if (!niveau.isGoal(c) && minDistToAnyGoal(mapsDistances, c) >= 10000) {
+            if (!niveau.isGoal(c) && Heuristics::minDistToAnyGoal(mapsDistances, c) >= 10000) {
               impossible = true; break;
             }
           }
@@ -419,13 +398,21 @@ namespace sokoban {
           if (Deadlock::estDeadlock2x2(niveau, nextState, pushTo))
             continue;
 
-          if (freezeDeadlockLocal(niveau, nextState, pushTo))
+          if (Deadlock::freezeDeadlockLocal(niveau, nextState, pushTo))
+            continue;
+
+          if (Deadlock::isWallDeadlock(niveau, nextState, pushTo))
             continue;
           
           if (Deadlock::isCornerDeadlock(niveau, pushTo)) continue;
 
           if (!Heuristics::hasPerfectGoalMatching(nextState, mapsDistances))
             continue;
+
+          if (Deadlock::estBloque(niveau, nextState))
+            continue;
+
+          
 
           // CANONISATION ICI
           Etat nextCanon = nextState;
@@ -445,8 +432,14 @@ namespace sokoban {
             neighbor->etatReel = nextState;
             neighbor->hashCanonique = newHash;
             neighbor->cout_g = newG;
+
+            hDesordre = 0;
+            if (nbCaisses > 7) {
+                hDesordre = Heuristics::getOrganisePenalty(niveau, nextState);
+            }
+
             neighbor->cout_h =
-                Heuristics::scoreHungarian(nextState, mapsDistances);
+                Heuristics::scoreHungarian(nextState, mapsDistances) + hDesordre;
             neighbor->cout_f = neighbor->cout_g + (POIDS_H * neighbor->cout_h);
             neighbor->parent = current;
             neighbor->posJoueurAvantPoussee = pushFrom;
