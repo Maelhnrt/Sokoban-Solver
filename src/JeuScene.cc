@@ -204,8 +204,46 @@ namespace sokoban
             SolverGreedy s; return s.resoudre(nivFige, etatFige); });
     }
 
+
+    void JeuScene::arreterCalculs()
+    {
+        Solver::arretDemande = true;
+        if (calculEnCours_)
+        {
+            auto forcerArretVisuel = [](Rapport &r, std::string vraiNom) {
+                if (r.nomAlgo.find("Calcul...") != std::string::npos)
+                {
+                    r.nomAlgo = vraiNom; 
+                    r.resolu = false;  
+                    r.nbActions = 0;
+                    r.noeudsExplores = 0; 
+                }
+            };
+
+            forcerArretVisuel(rapportBFS_, "BFS");
+            forcerArretVisuel(rapportAStar_, "A*");
+            forcerArretVisuel(rapportBackTracking_, "BackTracking");
+            forcerArretVisuel(rapportIDAStar_, "IDA*");
+            forcerArretVisuel(rapportGreedy_, "Greedy");
+
+            rafraichirTexteComparatif();
+            
+            texteResultat_.setString(texteResultat_.getString() + "\n(Arret force par utilisateur)");
+
+            calculEnCours_ = false;
+        }
+    }
     void JeuScene::gererEvenement(sf::Event &event)
     {
+
+         //la touche G
+        if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::G)
+        {
+            if (calculEnCours_) {
+                arreterCalculs();
+            }
+            return; 
+        }
         if (showPopup_)
         {
             if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
@@ -260,6 +298,8 @@ namespace sokoban
                 gererBoutonIndice();
             }
         }
+
+       
         if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::H)
         {
             lancerSolver();
@@ -465,6 +505,7 @@ namespace sokoban
         {
             if (r.resolu && rect.getGlobalBounds().contains(souris))
             {
+                if (calculEnCours_) arreterCalculs();
                 solution_ = r.chemin;
                 showPopup_ = false;
                 animationEnCours_ = true;

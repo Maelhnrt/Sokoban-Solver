@@ -100,6 +100,9 @@ private:
 
     // Fonction pour rafraichir l'affichage dynamique
     void rafraichirTexteComparatif();
+
+    // Fonction pour forcer l'arrêt et mettre à jour l'interface des algos
+    void arreterCalculs();
 public:
     /**
      * Afficher le niveau
