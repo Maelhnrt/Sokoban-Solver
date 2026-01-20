@@ -35,7 +35,8 @@ namespace sokoban{
                 ActionAjouter,
 
                 ActionSupprimer,
-                ActionAperçu,
+                ActionSupprimerTous,
+                ActionApercu,
                 ActionCharger,
 
                 Aucun // par defaut lorsqu'on lance la page
@@ -79,6 +80,9 @@ namespace sokoban{
 
             bool joueurPlace; //vrai si le joueur est placé sur la grille
 
+            bool estTeste; //vrai si le niveau a été testé et est valide
+            bool estAjoute; // vrai si le niveau a déjà été ajouté
+
             //PopUp des messages informatifs
             bool estAffichePopUp; //vrai si la popup de message d'erreur est affiché
             bool estAfficheGestionnaire; //vrai si la popup du gestionnaire est affiché
@@ -105,8 +109,10 @@ namespace sokoban{
 
             //memorise les niveau bonus creer
             std::vector<int> nomLvlBonus_;
+
             //indique si la liste des niveau bonus est à jour
             bool estAJourLvlBonus;
+
             /**
              * @brief Met à jour l'affichage des boutons de l'éditeur (mur, caisse ...)
              * Bleu si selectionné noir sinon
@@ -131,6 +137,11 @@ namespace sokoban{
              * @brief Ajoute le plateau creer au jeu
              */
             void actionAjouter();
+
+            /**
+             * @brief Modifie la case cliqué avec l'outil selectionné ou envoie un msg d'erreur si detecté
+             */
+            void actionPlateau(CaseGrille &c);
             /**
              * @brief genere un niveau aleatoirement
              */
@@ -176,13 +187,99 @@ namespace sokoban{
              */
             int getProchainLvlCreer();
             /**
-             * @brief Creer les 3 boutons pour chaque niveau du gestionnaire
+             * @brief Creer les 3 bouton (suppr aperçu charger) pour un fichier
+             * 
+             * @param numFile numero du fichier associer au bouton
              * 
              */
-            void creerBoutonGestio();
+            void creerBoutonsGestio(int numFile);
+            /**
+             * @brief Creer le bouton suppr pour un fichier
+             * 
+             * @param numFile numero du fichier associer au bouton
+             * @param y coordonnée y du rectangle
+             */
+            void creerBoutonGestioSuppr(int numFile, int y);
 
             /**
-             * Affiche le plateau sur la console pour debugging
+             * @brief Creer le bouton suppr pour un fichier
+             * 
+             * @param numFile numero du fichier associer au bouton
+             * 
+             */
+            void creerBoutonGestioApercu(int numFile, int y);
+
+            /**
+             * @brief Creer le bouton suppr pour un fichier
+             * 
+             * @param numFile numero du fichier associer au bouton
+             * 
+             */
+            void creerBoutonGestioCharger(int numFile, int y);
+
+            void creerBoutonGestioSuppr();
+
+
+            //======================================================================
+            //                          GESTION EVENEMENT
+            //======================================================================
+
+
+            /**
+             * @brief gere les appuie sur le clavier
+             * 
+             * @param t touche appuyer
+             */
+            void gererAppuiTouche(sf::Event::KeyEvent &t);
+            /**
+             * @brief gere les clique sur les boutons de l'editeur
+             * 
+             * @param i bouton cliqué
+             */
+            void gererCliqueBoutonInterface(BoutonOutil &i);
+            /**
+             * @brief gere les cliques sur un bouton option
+             * @param i bouton cliqué
+             */
+            void gererCliqueBoutonOption(BoutonOutil &i);
+            /**
+             * @brief gère le survole de tous les boutons
+             * 
+             * @param mousePos position de la souris
+             */
+            void gererSurvoleBoutons(const sf::Vector2f &mousePos);
+            /**
+             * @brief gere le survole d'un bouton d'interface est appelé dans gereSurvoleBoutons
+             * 
+             * @param mousePos position de la souris
+             * @param b bouton cliqué
+             */
+            void gererSurvoleBoutonInterface(const sf::Vector2f &mousePos, BoutonOutil &b);
+            /**
+             * @brief gere le survole d'un case du plateau est appelé dans gereSurvoleBoutons
+             */
+            void gererSurvoleBoutonPlateau(const sf::Vector2f &mousePos, CaseGrille &i);
+            /**
+             * @brief gere le survole d'un bouton option est appelé dans gereSurvoleBoutons
+             */
+            void gererSurvoleBoutonOptions(const sf::Vector2f &mousePos, BoutonOutil &b);
+            /**
+             * @brief gere le survole d'un bouton du gestionnaire
+             */
+            void gererSurvoleBoutonGestio(const sf::Vector2f &mousePos, BoutonGestionnaire &b);
+
+            void gererCliqueBoutonGestio(BoutonGestionnaire &b);
+
+            void gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b);
+            void gererCliqueBoutonGestioApercu(BoutonGestionnaire &b);
+            void gererCliqueBoutonGestioCharger(BoutonGestionnaire &b);
+            //======================================================================
+            //                              DEBUGGING
+            //======================================================================
+
+
+            /**
+             * @brief Affiche le plateau sur la console pour debugging
              * 
              * @param l element statique du plateau
              * @param e elements dynamique du plateau
@@ -190,7 +287,7 @@ namespace sokoban{
             void affichageDebugging(Level &l, Etat &e) const;
 
             /**
-             * Affiche la solution que le solver trouve
+             * @brief Affiche la solution que le solver trouve
              */
             void afficheSolution(Rapport r);
         public:

@@ -2,6 +2,7 @@
 #include "../include/Solver.h"
 
 #include <iostream>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <cstring>
@@ -12,7 +13,10 @@ namespace sokoban {
     EditeurNiveauScene::EditeurNiveauScene(ChangementScene& m)
     : manager(m),
     joueurPlace(false),
+    estTeste(false),
+    estAjoute(false),
     estAffichePopUp(false),
+    estAfficheGestionnaire(false),
     outilCurr(TypeOutil::Aucun),
     estAJourLvlBonus(false)
     {
@@ -31,11 +35,13 @@ namespace sokoban {
         if(!textures_[TypeOutil::CaisseSurObj].loadFromFile(cheminAsset + "SOKOBAN_CRATE_GOAL.png"))std::cerr << "Err texture player\n";
         if(!textures_[TypeOutil::JoueurSurObj].loadFromFile(cheminAsset + "SOKOBAN_GROUND_PLAYER_GOAL.png"))std::cerr << "Err texture player\n";
         
+        //titre
         titre.setFont(police);
         titre.setString("EDITEUR DE NIVEAU");
         titre.setCharacterSize(50);
         titre.setFillColor(sf::Color::White);
         titre.setPosition(350, 10);
+        
         //Création des boutons
         std::map<std::string, TypeOutil> textesBoutonsOutils = {
             {"Caisse", TypeOutil::Caisse}, 
@@ -211,96 +217,39 @@ namespace sokoban {
     void EditeurNiveauScene::gererEvenement(sf::Event& event) {
         //Retour au menu | fermeture gestionnaire niveau | fermeture popup
         if(event.type == sf::Event::KeyPressed){
-            if(estAffichePopUp){
-                estAffichePopUp = false;
-                return;
-            }
-            if(event.key.code == sf::Keyboard::Escape){
-                if(estAfficheGestionnaire){
-                    estAfficheGestionnaire = false;
-                    return;
-                }
-                manager.changerScene(SceneType::Menu);
-            }
+            gererAppuiTouche(event.key);
         }
         //Bouton cliqué
         if(event.type == sf::Event::MouseButtonPressed){
             if(estAffichePopUp){
                 estAffichePopUp = false;
+                return;
             }
             if(event.mouseButton.button == sf::Mouse::Left){
                 sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
                 //outil interface (caisse, mur ...)
                 for(auto & i : boutonsInterface_){
                     if(i.rect.getGlobalBounds().contains(mousePos)){
-                        if(i.estSelect){
-                            i.estSelect = false;
-                            outilCurr = TypeOutil::Aucun;
-                        }else{
-                            i.estSelect = true;
-                            outilCurr = i.type;
-                        }
-                        mettreAJourBoutonSprite();
-                        std::string s = i.texte.getString();
-                        std::cout << "Outil Selectionné : " << s << "\n";
+                        gererCliqueBoutonInterface(i);
                     }
                 }
+                
                 //bouton du plateau
                 for(auto &i : boutonsPlateau_){
                     if(i.sprite.getGlobalBounds().contains(mousePos)){
-                        if(outilCurr == TypeOutil::Aucun){
-                            afficherPopUp("Vous devez selectionner un outil.\n", true);
-                        }
-                        if(joueurPlace 
-                            && (outilCurr == TypeOutil::JoueurSurObj 
-                            || outilCurr == TypeOutil::Joueur)){
-                                std::cout << "Joueur déjà placé\n";
-                                afficherPopUp("Vous ne pouvez placer qu'un seul joueur sur le plateau.\n", true);
-                                return;
-                        }
-                        if(outilCurr != TypeOutil::Aucun){
-                            if(outilCurr == TypeOutil::Joueur 
-                            || outilCurr == TypeOutil::JoueurSurObj){
-                                joueurPlace = true;
-                                std::cout << "Joueur placé.\n";
-                            }
-                            if(i.type == TypeOutil::Joueur 
-                            || i.type == TypeOutil::JoueurSurObj){
-                                if(outilCurr != TypeOutil::Joueur 
-                                && outilCurr != TypeOutil::JoueurSurObj){
-                                    joueurPlace = false;
-                                    std::cout << "Joueur Retiré\n";
-                                }
-                            }
-                            i.type = outilCurr;
-                            i.sprite.setTexture(textures_[outilCurr]);
-                        }
+                        actionPlateau(i);
                     }
                 }
                 //bouton option
                 for(auto &i : boutonsOptions_){
                     if(i.rect.getGlobalBounds().contains(mousePos)){
-                        switch (i.type)
-                        {
-                        case TypeOutil::ActionReset:
-                            actionReset();
-                            break;
-                        
-                        case TypeOutil::ActionTester:
-                            actionTester();
-                            break;
-                        case TypeOutil::ActionAjouter:
-                            actionAjouter();
-                            break;
-                        case TypeOutil::ActionGestionnaireNiveau:
-                            actionGestionnaire();
-                            break;
-                        case TypeOutil::ActionGenererNiveau:
-                            actionGenerer();
-                            break;
-                        default:
-                            break;
-                        }
+                        gererCliqueBoutonOption(i);
+                    }
+                }
+                //bouton gestio
+                for(auto &i : boutonGestio_){
+                    if(i.rect.getGlobalBounds().contains(mousePos)){
+                        gererCliqueBoutonGestio(i);
                     }
                 }
             }
@@ -308,41 +257,35 @@ namespace sokoban {
         //Bouton survolé
         if(event.type == sf::Event::MouseMoved){
             sf::Vector2f mousePos(event.mouseMove.x, event.mouseMove.y);
-            for(auto& i : boutonsInterface_){
-                if(i.rect.getGlobalBounds().contains(mousePos)){
-                    if(!i.estSelect){
-                        i.rect.setFillColor(sf::Color(80, 80, 80));
-                    }
-                }else{
-                    if(!i.estSelect){
-                        i.rect.setFillColor(sf::Color(50, 50, 50));
-                    }else{
-                        i.rect.setFillColor(sf::Color::Blue);
-                    }
-                    
-                }
-            }
-            for(auto &i : boutonsOptions_){
-                if(i.rect.getGlobalBounds().contains(mousePos)){
-                    i.rect.setFillColor(sf::Color(150, 150, 150));
-                }else {
-                    i.rect.setFillColor(sf::Color(100, 100, 100));
-                }
-                
-            }
-            for(auto& i : boutonsPlateau_){
-                if(i.sprite.getGlobalBounds().contains(mousePos)){
-                    i.sprite.setColor(sf::Color(255, 255, 255));
-                }else{
-                    i.sprite.setColor(sf::Color(225, 225, 225));
-                }
-            }
+            gererSurvoleBoutons(mousePos);
         }
     }
-
     void EditeurNiveauScene::mettreAJour() {
     }
-
+    void EditeurNiveauScene::gererCliqueBoutonGestio(BoutonGestionnaire &b){
+        switch(b.type){
+            case TypeOutil::ActionSupprimer:
+            break;
+            case TypeOutil::ActionApercu:
+            break;
+            case TypeOutil::ActionCharger:
+            break;
+        }
+    }
+    void EditeurNiveauScene::gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b){
+        std::string commande = "rm Niveau/B_" + std::to_string(b.numLvl) + ".txt";
+        char *commandeCpy = new char [commande.size()];
+        std::strcpy(commandeCpy, commande.c_str());
+        int res = system(commandeCpy);
+        if(res == 0 ){
+            std::string msg = "Niveau " + std::to_string(b.numLvl) + " Supprime avec succes.\n";
+            afficherPopUp(msg, false);
+        }else{
+            std::string msg = "Echec de la suppression du niveau " + std::to_string(b.numLvl) + ".\n";
+            afficherPopUp(msg, false);
+        }
+        estAJourLvlBonus = false;
+    }
     void EditeurNiveauScene::dessiner(sf::RenderWindow& window) {
         window.draw(titre);
         window.draw(infoRetourMenu);
@@ -363,7 +306,8 @@ namespace sokoban {
             }
             window.draw(b.sprite);
         }
-        for(const auto& b : boutonsOptions_){
+
+        for(auto& b : boutonsOptions_){
             window.draw(b.rect);
             window.draw(b.texte);
         }
@@ -381,13 +325,185 @@ namespace sokoban {
         }
     }
 
+    std::vector<int>& EditeurNiveauScene::getNbNiveauEd(){
+        if(estAJourLvlBonus){
+            return nomLvlBonus_;
+        }
+        nomLvlBonus_.clear();
+        DIR *dir;
+        struct dirent *diread;
+
+        if ((dir = opendir("Niveau/")) != nullptr) {
+            while ((diread = readdir(dir)) != nullptr) {
+                if(diread->d_name[0] == 'B'){
+                    std::string nomFic = diread->d_name;
+                    int num = std::stoi(nomFic.substr(2)); // on prend que le numero des niveau B_
+                    nomLvlBonus_.push_back(num);
+                }
+            }
+            closedir(dir);
+        } else {
+            std::cerr << "Erreur lors de l'ouverture du dossier Niveau\n";
+        }
+
+        std::sort(nomLvlBonus_.begin(), nomLvlBonus_.end());
+        std::cout << "Fichier niveau :"; 
+        for (auto file : nomLvlBonus_){
+            std::cout << file << " | ";
+        } 
+        std::cout << "\n";
+
+        estAJourLvlBonus = true;
+        return nomLvlBonus_;
+        
+    }
 
 //=================================================================//
 //                  FONCTION INTERNE A LA CLASSE
 //=================================================================//
 
+    //=================================================================//
+    //              GESTION DE L'APPUI SUR UNE TOUCHE
+    //=================================================================//
+    void EditeurNiveauScene::gererAppuiTouche(sf::Event::KeyEvent &t){
+        if(estAffichePopUp){
+                estAffichePopUp = false;
+                return;
+            }
+        if(t.code == sf::Keyboard::Escape){
+            if(estAfficheGestionnaire){
+                estAfficheGestionnaire = false;
+                return;
+            }
+            manager.changerScene(SceneType::Menu);
+        }
+    }
+    //=================================================================//
+    //                      GESTION DU CLIQUE
+    //=================================================================//
+    void EditeurNiveauScene::gererCliqueBoutonInterface(BoutonOutil &i){
+        if(i.estSelect){
+            i.estSelect = false;
+            outilCurr = TypeOutil::Aucun;
+        }else{
+            i.estSelect = true;
+            outilCurr = i.type;
+        }
+        mettreAJourBoutonSprite();
+        std::string s = i.texte.getString();
+        std::cout << "Outil Selectionné : " << s << "\n";
+    }
+
+    void EditeurNiveauScene::gererCliqueBoutonOption(BoutonOutil &i){
+        switch (i.type)
+            {
+            case TypeOutil::ActionReset:
+                actionReset();
+                break;
+            
+            case TypeOutil::ActionTester:
+                actionTester();
+                break;
+            case TypeOutil::ActionAjouter:
+                actionAjouter();
+                break;
+            case TypeOutil::ActionGestionnaireNiveau:
+                actionGestionnaire();
+                break;
+            case TypeOutil::ActionGenererNiveau:
+                actionGenerer();
+                break;
+            default:
+                break;
+            }
+    }
+
+    //=================================================================//
+    //                      GESTION DU SURVOLE
+    //=================================================================//
+    void EditeurNiveauScene::gererSurvoleBoutons(const sf::Vector2f &mousePos){
+        for(auto& i : boutonsInterface_){
+            gererSurvoleBoutonInterface(mousePos, i);
+        }
+        for(auto &i : boutonsOptions_){
+            gererSurvoleBoutonOptions(mousePos, i);
+        }
+        for(auto& i : boutonsPlateau_){
+            gererSurvoleBoutonPlateau(mousePos, i);
+        }
+        for(auto &i : boutonGestio_){
+            gererSurvoleBoutonGestio(mousePos, i);
+        }
+    }
+    void EditeurNiveauScene::gererSurvoleBoutonGestio(const sf::Vector2f &mousePos, BoutonGestionnaire &b){
+        bool isHover = b.rect.getGlobalBounds().contains(mousePos) ? true : false;
+        if(b.type == TypeOutil::ActionSupprimer){
+            sf::Color c = isHover ? sf::Color::Red : sf::Color(200, 0, 0);
+            b.rect.setFillColor(c);
+        }else{
+            sf::Color c = isHover ? sf::Color::White : sf::Color(200, 200, 200);
+            b.rect.setFillColor(c);
+        }
+    }
+    void EditeurNiveauScene::gererSurvoleBoutonInterface(const sf::Vector2f &mousePos, BoutonOutil &b){
+        if(b.rect.getGlobalBounds().contains(mousePos)){
+            if(!b.estSelect){
+                b.rect.setFillColor(sf::Color(80, 80, 80));
+            }
+        }else{
+            if(!b.estSelect){
+                b.rect.setFillColor(sf::Color(50, 50, 50));
+            }else{
+                b.rect.setFillColor(sf::Color::Blue);
+            }
+            
+        }
+    }
+
+    void EditeurNiveauScene::gererSurvoleBoutonOptions(const sf::Vector2f &mousePos, BoutonOutil &b){
+        bool isHover = b.rect.getGlobalBounds().contains(mousePos) ? true : false;
+        switch (b.type){
+            case TypeOutil::ActionAjouter:
+                if(estAjoute){
+                    sf::Color c = isHover ? sf::Color::Green : sf::Color(0, 200, 0);
+                    b.rect.setFillColor(c);
+                }else if(estTeste){
+                    sf::Color c = isHover ? sf::Color(255, 157, 0) : sf::Color(200, 100, 0);
+                    b.rect.setFillColor(c);
+                }else{
+                    sf::Color c = isHover ? sf::Color::Red : sf::Color(200, 0, 0);
+                    b.rect.setFillColor(c);
+                }
+                break;
+            case TypeOutil::ActionTester:
+                if(estTeste){
+                    sf::Color c = isHover ? sf::Color::Green : sf::Color(0, 200, 0);
+                    b.rect.setFillColor(c);
+                }else{
+                    sf::Color c = isHover ? sf::Color::Red : sf::Color(200, 0, 0);
+                    b.rect.setFillColor(c);
+                }
+                break;
+            default:
+                sf::Color c = isHover ? sf::Color(150, 150, 150) : sf::Color(100, 100, 100);
+                b.rect.setFillColor(c);
+                break;
+        }
+    }
+
+    void EditeurNiveauScene::gererSurvoleBoutonPlateau(const sf::Vector2f &mousePos, CaseGrille &b){
+        if(b.sprite.getGlobalBounds().contains(mousePos)){
+            b.sprite.setColor(sf::Color(255, 255, 255));
+        }else{
+            b.sprite.setColor(sf::Color(225, 225, 225));
+        }
+
+    }
+
     void EditeurNiveauScene::actionReset(){
         joueurPlace = false;
+        estAjoute = false;
+        estTeste = false;
         for(auto &i : boutonsPlateau_){
             i.type = TypeOutil::Sol;
             i.sprite.setTexture(textures_[i.type]);
@@ -404,23 +520,57 @@ namespace sokoban {
         affichageDebugging(l, e);
         if(testerPlateau(l, e)){
             afficherPopUp("Solution trouvee : Plateau fonctionnel vous pouvez l'ajouter.\n", false);
+            estTeste = true;
         }else{
             afficherPopUp("Pas de solution : Plateau invalide.\n", true);
+            estTeste = false;
         }
         
     }
 
+    void EditeurNiveauScene::actionPlateau(CaseGrille &c){
+        if(outilCurr == TypeOutil::Aucun){
+            afficherPopUp("Vous devez selectionner un outil.\n", true);
+        }
+        if(joueurPlace 
+            && (outilCurr == TypeOutil::JoueurSurObj 
+            || outilCurr == TypeOutil::Joueur)){
+                std::cout << "Joueur déjà placé\n";
+                afficherPopUp("Vous ne pouvez placer qu'un seul joueur sur le plateau.\n", true);
+                return;
+        }
+        if(outilCurr != TypeOutil::Aucun){
+            if(outilCurr == TypeOutil::Joueur 
+            || outilCurr == TypeOutil::JoueurSurObj){
+                joueurPlace = true;
+                std::cout << "Joueur placé.\n";
+            }
+            if(c.type == TypeOutil::Joueur 
+            || c.type == TypeOutil::JoueurSurObj){
+                if(outilCurr != TypeOutil::Joueur 
+                && outilCurr != TypeOutil::JoueurSurObj){
+                    joueurPlace = false;
+                    std::cout << "Joueur Retiré\n";
+                }
+            }
+            c.type = outilCurr;
+            c.sprite.setTexture(textures_[outilCurr]);
+            estAjoute = false;
+            estTeste = false;
+        }
+    }
+
     void EditeurNiveauScene::actionAjouter(){
-        /*if(!verifPlateau()){
+        if(!verifPlateau()){
             return;
-        }*/
+        }
         Level l(12, 12);
         Etat e;
         creerPlateauSolver(l, e);
-        /*if(!testerPlateau(l, e)){
+        if(!testerPlateau(l, e)){
             afficherPopUp("Pas de solution : Plateau invalide.\n", true);
             return;
-        }*/
+        }
 
         int nbLastLvlCreer = getProchainLvlCreer();
 
@@ -436,6 +586,8 @@ namespace sokoban {
         }else{
             afficherPopUp("Niveau ajoute a la selection des niveaux.\n", false);
             estAJourLvlBonus = false;
+            estAjoute = true;
+            estTeste = true;
         }
     }
 
@@ -478,9 +630,87 @@ namespace sokoban {
         infoPopup_.setPosition(325, 535);
         infoPopup_.setString("Appuyer ECHAP pour fermer\n");
         
+        //========= BOUTON =========
+        int y_start = 205;
+        for(auto i : files){
+            creerBoutonGestioSuppr(i, y_start);
+            creerBoutonGestioApercu(i, y_start);
+            creerBoutonGestioCharger(i, y_start);
+            y_start += 32;
+        }
         estAfficheGestionnaire = true;
     }
 
+    void EditeurNiveauScene::creerBoutonGestioSuppr(int numFile, int y){
+            BoutonGestionnaire b;
+            b.type = TypeOutil::ActionSupprimer;
+            b.numLvl = numFile;
+            
+            //GESTION DU TEXTE
+            sf::Text txt;
+            txt.setString("X");
+            txt.setCharacterSize(15);
+            txt.setFont(police);
+            txt.setFillColor(sf::Color::White);
+            txt.setPosition(sf::Vector2f(600 + 2 , y - 2));
+            //GESTION DU RECTANGLE
+            sf::RectangleShape rect;
+            rect.setFillColor(sf::Color(230, 0, 0));
+            rect.setSize(sf::Vector2f(15, 15));
+            rect.setPosition(600, y);
+            
+            b.rect = rect;
+            b.texte = txt;
+
+            boutonGestio_.push_back(b);
+    }
+    void EditeurNiveauScene::creerBoutonGestioApercu(int numFile, int y){
+        BoutonGestionnaire b;
+            b.type = TypeOutil::ActionApercu;
+            b.numLvl = numFile;
+            
+            //GESTION DU TEXTE
+            sf::Text txt;
+            txt.setString("Apercu");
+            txt.setCharacterSize(15);
+            txt.setFont(police);
+            txt.setFillColor(sf::Color::Black);
+            txt.setPosition(sf::Vector2f(630 + 2 , y - 2));
+            //GESTION DU RECTANGLE
+            sf::RectangleShape rect;
+            rect.setFillColor(sf::Color(200, 200, 200));
+            rect.setSize(sf::Vector2f(70, 15));
+            rect.setPosition(630, y);
+            
+            b.rect = rect;
+            b.texte = txt;
+
+            boutonGestio_.push_back(b);
+    }
+    void EditeurNiveauScene::creerBoutonGestioCharger(int numFile, int y){
+        BoutonGestionnaire b;
+            b.type = TypeOutil::ActionCharger;
+            b.numLvl = numFile;
+            
+            //GESTION DU TEXTE
+            sf::Text txt;
+            txt.setString("Charger");
+            txt.setCharacterSize(15);
+            txt.setFont(police);
+            txt.setFillColor(sf::Color::Black);
+            txt.setPosition(sf::Vector2f(730 + 2 , y - 2));
+
+            //GESTION DU RECTANGLE
+            sf::RectangleShape rect;
+            rect.setFillColor(sf::Color(200, 200, 200));
+            rect.setSize(sf::Vector2f(70, 15));
+            rect.setPosition(730, y);
+            
+            b.rect = rect;
+            b.texte = txt;
+
+            boutonGestio_.push_back(b);
+    }
     void EditeurNiveauScene::actionGenerer(){
         //TODO
     }
@@ -625,40 +855,6 @@ namespace sokoban {
         return true;
     }
 
-
-    std::vector<int>& EditeurNiveauScene::getNbNiveauEd(){
-        if(estAJourLvlBonus){
-            return nomLvlBonus_;
-        }
-        nomLvlBonus_.clear();
-        DIR *dir;
-        struct dirent *diread;
-
-        if ((dir = opendir("Niveau/")) != nullptr) {
-            while ((diread = readdir(dir)) != nullptr) {
-                if(diread->d_name[0] == 'B'){
-                    std::string nomFic = diread->d_name;
-                    int num = std::stoi(nomFic.substr(2)); // on prend que le numero des niveau B_
-                    nomLvlBonus_.push_back(num);
-                }
-            }
-            closedir(dir);
-        } else {
-            std::cerr << "Erreur lors de l'ouverture du dossier Niveau\n";
-        }
-
-        std::sort(nomLvlBonus_.begin(), nomLvlBonus_.end());
-        std::cout << "Fichier niveau :"; 
-        for (auto file : nomLvlBonus_){
-            std::cout << file << " | ";
-        } 
-        std::cout << "\n";
-
-        estAJourLvlBonus = true;
-        return nomLvlBonus_;
-        
-    }
-
     int EditeurNiveauScene::getProchainLvlCreer(){
         std::vector<int> files = getNbNiveauEd();
         int res = 1;
@@ -706,32 +902,6 @@ namespace sokoban {
         estAffichePopUp = true;
     }
 
-    void EditeurNiveauScene::creerBoutonGestio(){
-        std::vector<int> niveaux = getNbNiveauEd();
-        for(auto i : niveaux){
-            BoutonGestionnaire bSuppr;
-            BoutonGestionnaire bCharger;
-            BoutonGestionnaire bApperçu;
-
-            std::vector<BoutonGestionnaire> tabBouton = {bSuppr, bCharger, bApperçu};
-            std::vector<TypeOutil> tabType = {TypeOutil::ActionSupprimer, TypeOutil::ActionCharger, TypeOutil::ActionAperçu};
-            std::vector<std::string> tabTexte = {"X", "Charger Niveau", "Voir Aperçu"};
-            std::vector<sf::Vector2f> tabSize = {sf::Vector2f(15, 15), sf::Vector2f(15, 50), sf::Vector2f(15, 50)};
-            int index = 0;
-            for(auto j : tabBouton){
-                j.numLvl = i;
-                j.type = tabType[index];
-
-                sf::RectangleShape rect;
-                sf::Text texte;
-                texte.setFont(police);
-                rect.setSize(tabSize[index]);
-                
-                j.texte.setString(tabTexte[i]);
-                index++;
-            }
-        }
-    }
     void EditeurNiveauScene::mettreAJourBoutonSprite(){
         for(auto &i : boutonsInterface_){
             if(i.type != outilCurr){
@@ -740,6 +910,10 @@ namespace sokoban {
             }
         }
     }
+    
+    //==============================================================================================================================
+    //=========================================================DEBUGGING============================================================
+    //==============================================================================================================================
     void EditeurNiveauScene::affichageDebugging(Level &l, Etat &e) const{
         std::cout << "PLATEAU : \n";
         for(size_t i = 0; i < 12; i++){
