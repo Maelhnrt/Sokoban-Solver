@@ -932,242 +932,145 @@ namespace sokoban {
     }
 
     // algo greedy : glouton
-
-    // Il choisit toujours l'état qui a la meilleure Heuristique (le plus petit h),
-
+    // Il choisit toujours l'état qui a la meilleure Heuristique 
     // il fonce vers l'objectif sans regarder le chemin parcouru.
-
-    // Idéal pour les grands niveaux 
-
-    // MAis la solution trouvée n'est pas le chemin le plus court,
-
+    // la solution trouvée n'est pas le chemin le plus court,
     // mais il trouve une victoire rapidement.
-
     Rapport SolverGreedy::resoudre(const Level& niveau, const Etat& etatInitial) {
-
         auto debut = std::chrono::steady_clock::now();
-
         Rapport r;
-
         r.nomAlgo = "Greedy";
-
         r.resolu = false;
-
         r.noeudsExplores = 0;
-
-
-
         int maxNodes = 5000000;
 
-        // Initialisations (Deadlocks  Zobrist  Distances)
-
+        // Initialisations
         {
-
             std::lock_guard<std::mutex> lock(zobristMutex);
-
             g_zobrist.init(niveau.getWidth(), niveau.getHeight());
 
         }
-
-
-
+        // Précalcule toutes les cases interdites
+        auto isSafeGrid = Deadlock::construireSafeMap(niveau);
         // ne détecte que les coins
-
         auto staticDeadlocks = Deadlock::construireDeadlockMap(niveau);
-
-        Heuristics::DistanceMap dMap = Heuristics::precalculerDistances(niveau); 
-
-
-
-        // Structure de visite rapide hash
+        auto mapsDistances = Heuristics::precalculerDistancesVersButs(niveau);  
+        int w = niveau.getWidth();
 
         std::unordered_set<Etat, EtatHash> visites;
-
         visites.insert(etatInitial);
 
-
-
         // File de Priorité 
-
         auto cmp = [](const NodePtr& a, const NodePtr& b) {
-
             return a->cout_h > b->cout_h; 
-
         };
 
         std::priority_queue<NodePtr, std::vector<NodePtr>, decltype(cmp)> file(cmp);
 
-
+        auto calculerHeuristique = [&](const Etat& e) -> int {
+            int hBoxes = Heuristics::scoreHungarian(e, mapsDistances);
+            
+            int minPlayer = 10000;
+            if (e.positionCaisse.empty()) minPlayer = 0;
+            else {
+                for (const auto& c : e.positionCaisse) {
+                    int d = std::abs(e.positionJoueur.x - c.x) + std::abs(e.positionJoueur.y - c.y);
+                    if (d < minPlayer) minPlayer = d;
+                }
+            }
+            return (hBoxes * 2) + minPlayer;
+        };
 
         NodePtr racine = std::make_shared<Node>();
-
         racine->etat = etatInitial;
-
         racine->cout_g = 0;
-
-        racine->cout_h = Heuristics::hManhattanWall(etatInitial, dMap);       
-
+        racine->cout_h = calculerHeuristique(etatInitial);
         file.push(racine);
-
-
 
         std::vector<Direction> directions = {Direction::Haut, Direction::Bas, Direction::Gauche, Direction::Droite};
 
-
-
         int dx[] = {0, 0, -1, 1}; 
-
         int dy[] = {-1, 1, 0, 0};
-
-
-
         auto estGagne = [&](const Etat& e) {
-
             for (const auto& box : e.positionCaisse) if (!niveau.isGoal(box)) return false;
-
             return true;
-
         };
-
-
 
         if (estGagne(etatInitial)) { r.resolu = true; return r; }
 
-
-
-        while (!file.empty()) {
-            if (Solver::arretDemande)
-                break; // Arrêt immédiat si demandé
-
-
+       while (!file.empty()) {
+            if (Solver::arretDemande) break; 
             if (r.noeudsExplores > maxNodes) break;
 
-
-
             NodePtr actuel = file.top();
-
             file.pop();
-
             r.noeudsExplores++;
 
-
-
             for (int i = 0; i < 4; ++i) {
-
                 MoveResult res = simulerMouvement(niveau, actuel->etat, directions[i]);
 
-
-
                 if (res.valide) {
-
                     if (visites.find(res.nouvelEtat) == visites.end()) {
-
                         
-
-                        bool dead = false;
-
-                        for (const auto& c : res.nouvelEtat.positionCaisse) {
-
-                            if (staticDeadlocks[c.y][c.x]) { 
-
-                                dead = true; 
-
-                                break; 
-
-                            }
-
-                        }
-
-                        if (dead) continue;
-
-
-
+                        bool mouvementInterdit = false;
                         if (res.aPousse) {
-
-                            Position nouvellePosCaisse = {
-
-                                res.nouvelEtat.positionJoueur.x + dx[i], 
-
+                            Position newBoxPos = {
+                                res.nouvelEtat.positionJoueur.x + dx[i],
                                 res.nouvelEtat.positionJoueur.y + dy[i]
+                            };                            
+                            // SafeMap
+                            if (!isSafeGrid[newBoxPos.y * w + newBoxPos.x]) mouvementInterdit = true;
+                            
+                            // Coins statiques
+                            else if (staticDeadlocks[newBoxPos.y][newBoxPos.x]) mouvementInterdit = true;
 
-                            };
+                            else if (Deadlock::freezeDeadlockLocal(niveau, res.nouvelEtat, newBoxPos)) mouvementInterdit = true;
 
-                            if (Deadlock::estDeadlock2x2(niveau, res.nouvelEtat, nouvellePosCaisse)) {
+                            // Carré 2x2 local
+                            else if (Deadlock::estDeadlock2x2(niveau, res.nouvelEtat, newBoxPos)) mouvementInterdit = true;
 
-                                continue;
-
+                            if (!mouvementInterdit && Deadlock::estBloque(niveau, res.nouvelEtat)) {
+                                mouvementInterdit = true;
                             }
-
                         }
+                        if (mouvementInterdit) continue;
 
-
-
+                        // Victoire 
                         if (estGagne(res.nouvelEtat)) {
-
                             std::vector<Direction> cheminFinal;
-
                             cheminFinal.push_back(directions[i]);
-
                             NodePtr temp = actuel;
-
                             while (temp->parent != nullptr) {
-
                                 cheminFinal.push_back(temp->sequenceActions.back());
-
                                 temp = temp->parent;
-
                             }
-
                             std::reverse(cheminFinal.begin(), cheminFinal.end());
 
-
-
                             auto fin = std::chrono::steady_clock::now();
-
                             r.resolu = true;
-
                             r.chemin = cheminFinal;
-
                             r.nbActions = cheminFinal.size();
-
                             r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-
                             return r;
-
                         }
-
-
 
                         visites.insert(res.nouvelEtat);
 
-
-
                         NodePtr suivant = std::make_shared<Node>();
-
                         suivant->etat = res.nouvelEtat;
-
                         suivant->parent = actuel;
-
                         suivant->sequenceActions = {directions[i]}; 
-
                         
-
-                        suivant->cout_h = Heuristics::hManhattanWall(res.nouvelEtat, dMap);                        
-
+                        suivant->cout_h = calculerHeuristique(res.nouvelEtat);
+                        suivant->cout_g = actuel->cout_g + 1;
+                        
                         file.push(suivant);
-
                     }
-
                 }
-
             }
-
         }
-
         auto fin = std::chrono::steady_clock::now();
-
         r.tempsExecution = std::chrono::duration<double>(fin - debut).count();
-
         return r;
 
     }

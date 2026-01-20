@@ -566,8 +566,7 @@ TEST(JeuSceneTest, LancerSolverResetArretDemande) {
     ChangementScene manager;
 
 
-    JeuScene scene(99, manager, gfx, window);
-
+    JeuScene scene(99, manager, gfx, window, false);
 
     sokoban::Solver::arretDemande = true;
     EXPECT_TRUE(sokoban::Solver::arretDemande);
@@ -588,7 +587,7 @@ TEST(JeuSceneTest, ChargementNiveauInexistant) {
     AffichageGraphique gfx;
     ChangementScene manager;    
     ASSERT_NO_THROW({
-        JeuScene scene(9999, manager, gfx, window);
+        JeuScene scene(9999, manager, gfx, window, false);
     });  
 }
 
@@ -1051,8 +1050,6 @@ TEST(InputGraphiqueTest, EvenementIgnore) {
 
 
 //tests heuristics
-// ==========================================
-
 
 TEST(HeuristicsTest, CalculDistancesSimple) {
    
