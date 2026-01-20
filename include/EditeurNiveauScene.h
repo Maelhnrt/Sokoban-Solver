@@ -5,6 +5,7 @@
 #include "ChangementScene.h"
 #include "Etat.h"
 #include "Level.h"
+#include "Solver.h"
 
 #include <vector>
 #include <map>
@@ -180,6 +181,18 @@ namespace sokoban{
              */
             void creerBoutonGestio();
 
+            /**
+             * Affiche le plateau sur la console pour debugging
+             * 
+             * @param l element statique du plateau
+             * @param e elements dynamique du plateau
+             */
+            void affichageDebugging(Level &l, Etat &e) const;
+
+            /**
+             * Affiche la solution que le solver trouve
+             */
+            void afficheSolution(Rapport r);
         public:
             /**
              * Construit un l'interface de l'editeur avec les differentes options en paramètre

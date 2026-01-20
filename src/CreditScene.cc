@@ -1,11 +1,5 @@
 #include "../include/CreditScene.h"
 
-
-
-
-/**
- * 
- */
 namespace sokoban {
 
     CreditScene::CreditScene(ChangementScene& m)

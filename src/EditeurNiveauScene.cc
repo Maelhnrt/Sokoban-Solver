@@ -398,9 +398,10 @@ namespace sokoban {
         if(!verifPlateau()){
             return;
         }
-        Level l(10, 10);
+        Level l(12, 12);
         Etat e;
         creerPlateauSolver(l, e);
+        affichageDebugging(l, e);
         if(testerPlateau(l, e)){
             afficherPopUp("Solution trouvee : Plateau fonctionnel vous pouvez l'ajouter.\n", false);
         }else{
@@ -410,16 +411,16 @@ namespace sokoban {
     }
 
     void EditeurNiveauScene::actionAjouter(){
-        if(!verifPlateau()){
+        /*if(!verifPlateau()){
             return;
-        }
-        Level l(10, 10);
+        }*/
+        Level l(12, 12);
         Etat e;
         creerPlateauSolver(l, e);
-        if(!testerPlateau(l, e)){
+        /*if(!testerPlateau(l, e)){
             afficherPopUp("Pas de solution : Plateau invalide.\n", true);
             return;
-        }
+        }*/
 
         int nbLastLvlCreer = getProchainLvlCreer();
 
@@ -485,54 +486,74 @@ namespace sokoban {
     }
 
     void EditeurNiveauScene::creerPlateauSolver(Level &l, Etat &e){
-        int x = 0;
-        int y = 0;
         std::set<Position> tabPosCaisse;
-        for(const auto &i : boutonsPlateau_){
-            if(x == 10){
-                x = 0;
-                y += 1;
-            }
-            Position p;
-            p.x = x;
-            p.y = y;
-            switch (i.type)
-            {
-            case TypeOutil::Caisse:
-                tabPosCaisse.insert(p);
-                break;
-            case TypeOutil::Mur:
+        for(int i = 0; i < 12; i ++){
+            for(int j = 0; j < 12; j++){
+                Position p = {i, j};
                 l.setWall(p, true);
-                break;
-            case TypeOutil::Sol:
-                l.setFloor(p, true);
-                break;
-            case TypeOutil::Joueur:
-                l.setFloor(p, true);
-                e.positionJoueur = p;
-                break;
-            case TypeOutil::Objectif:
-                l.setGoal(p, true);
-                break;
-            case TypeOutil::CaisseSurObj:
-                l.setGoal(p, true);
-                tabPosCaisse.insert(p);
-                break;
-            case TypeOutil::JoueurSurObj:
-                e.positionJoueur = p;
-                l.setGoal(p, true);
-                break;
-            default:
-                break;
+                l.setFloor(p, false);
+                l.setGoal(p, false);
             }
-            x++;
+        }
+
+        size_t index = 0;
+        for(size_t i = 0; i < 10; i++){
+            for(size_t j = 0; j < 10; j++){
+                Position p;
+                p.x = i + 1;
+                p.y = j + 1;
+
+                if(boutonsPlateau_[index].type != TypeOutil::Mur){
+                    l.setWall(p, false);
+                }
+
+                switch (boutonsPlateau_[index].type)
+                    {
+                    case TypeOutil::Caisse:
+                        std::cout << "CAISSE " << p.x << ", " << p.y << "\n";
+                        tabPosCaisse.insert(p);
+                        l.setFloor(p, true);
+                        break;
+                    case TypeOutil::Mur:
+                        l.setWall(p, true);
+                        break;
+                    case TypeOutil::Sol:
+                        l.setFloor(p, true);
+                        break;
+                    case TypeOutil::Joueur:
+                        l.setFloor(p, true);
+                        e.positionJoueur = p;
+                        break;
+                    case TypeOutil::Objectif:
+                        l.setFloor(p, true);
+                        l.setGoal(p, true);
+                        break;
+                    case TypeOutil::CaisseSurObj:
+                        l.setFloor(p, true);
+                        l.setGoal(p, true);
+                        tabPosCaisse.insert(p);
+                        break;
+                    case TypeOutil::JoueurSurObj:
+                        e.positionJoueur = p;
+                        l.setFloor(p, true);
+                        l.setGoal(p, true);
+                        break;
+                    default:
+                        l.setFloor(p, true);
+                        break;
+                    }
+                index++;
+            }
         }
         e.positionCaisse = tabPosCaisse;
     }
 
     bool EditeurNiveauScene::testerPlateau(Level &l, Etat &e){
-        SolverBackTracking s;
+        SolverAStar s;
         Rapport r = s.resoudre(l, e);
+        if(r.resolu){
+            afficheSolution(r);
+        }
         return r.resolu;
     }
 
@@ -575,16 +596,9 @@ namespace sokoban {
         } else {
             for(int i = 0; i < 12; i++){
                 for(int j = 0; j < 12; j++){
-                    //on rajoute des murs tout autour du niveau pour éviter que tout soit masqué
-                    if(i == 0 
-                    || j == 0
-                    || i == 11 
-                    || j == 11){
-                        output_fstream << "#";
-                        continue;
-                    }
                     Position p;
-                    p.x = i - 1; p.y = j - 1;
+                    p.x = j; 
+                    p.y = i;
                     if(l.isWall(p)){
                         output_fstream << "#";
                     }else if(l.isGoal(p)){
@@ -598,11 +612,11 @@ namespace sokoban {
                     }else if(l.isFloor(p)){
                         if(e.positionJoueur == p){
                             output_fstream << "@";
+                        }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
+                            output_fstream << "$";
                         }else{
                             output_fstream << " ";
                         }
-                    }else if(e.positionCaisse.find(p) != e.positionCaisse.end()){
-                        output_fstream << "$";
                     }
                 }
                 output_fstream << "\n";
@@ -725,5 +739,67 @@ namespace sokoban {
                 i.rect.setFillColor(sf::Color(50, 50, 50));
             }
         }
+    }
+    void EditeurNiveauScene::affichageDebugging(Level &l, Etat &e) const{
+        std::cout << "PLATEAU : \n";
+        for(size_t i = 0; i < 12; i++){
+            for(size_t j = 0; j < 12; j++){
+                Position pos;
+                pos.x = j;
+                pos.y = i;
+                if(l.isWall(pos)){
+                    std::cout << "#";
+                }
+                else if(l.isGoal(pos)){
+                    if(e.positionJoueur == pos){
+                        std::cout << "+";
+                        continue;
+                    }else if(e.positionCaisse.find(pos) != e.positionCaisse.end()){
+                        std::cout << "*";
+                        continue;
+                    }
+                    std::cout << ".";
+                }
+                else if(l.isFloor(pos)){
+                    if(e.positionJoueur == pos){
+                        std::cout << "@";
+                        continue;
+                    }else if(e.positionCaisse.find(pos) != e.positionCaisse.end()){
+                        std::cout << "$";
+                        continue;
+                    }
+                    std::cout << " ";
+                }else{
+                    std::cout << "?";
+                }
+            }
+            std::cout << "\n";
+        }
+        std::cout << "\n";
+    }
+    void EditeurNiveauScene::afficheSolution(Rapport r){
+        int taille_chemin = r.chemin.size();
+        std::cout << "SOLUTION TROUVE EN : " << taille_chemin << " COUPS\n";
+        for(auto i : r.chemin){
+            switch (i)
+            {
+            case Direction::Haut:
+                std::cout << "HAUT ";
+                break;
+            case Direction::Gauche:
+            std::cout << "GAUCHE ";
+            break;
+            case Direction::Bas:
+            std::cout << "BAS ";
+            break;
+            case Direction::Droite:
+            std::cout << "DROITE ";
+            break;
+            default:
+                std::cout << "non";
+                break;
+            }
+        }
+        std::cout << "\n";
     }
 }
