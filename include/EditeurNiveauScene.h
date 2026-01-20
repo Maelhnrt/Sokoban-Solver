@@ -205,6 +205,7 @@ namespace sokoban{
              * @brief Creer le bouton suppr pour un fichier
              * 
              * @param numFile numero du fichier associer au bouton
+             * @param y coordonnée y du rectangle
              * 
              */
             void creerBoutonGestioApercu(int numFile, int y);
@@ -213,11 +214,16 @@ namespace sokoban{
              * @brief Creer le bouton suppr pour un fichier
              * 
              * @param numFile numero du fichier associer au bouton
+             * @param y coordonnée y du rectangle
              * 
              */
             void creerBoutonGestioCharger(int numFile, int y);
-
-            void creerBoutonGestioSuppr();
+            /**
+             * @brief Creer le bouton pour supprimer tous les niveaux bonus
+             * 
+             * @param y coordonnée y du rectangle
+             */
+            void creerBoutonGestioSupprTous(int y);
 
 
             //======================================================================
@@ -268,11 +274,26 @@ namespace sokoban{
              */
             void gererSurvoleBoutonGestio(const sf::Vector2f &mousePos, BoutonGestionnaire &b);
 
+            /**
+             * @brief gere le clique sur un bouton du gestionnaire
+             */
             void gererCliqueBoutonGestio(BoutonGestionnaire &b);
-
+            /**
+             * @brief supprime le niveau associe au bouton
+             */
             void gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b);
+            /**
+             * @brief affiche l'aperçu du niveau associé au bouton
+             */
             void gererCliqueBoutonGestioApercu(BoutonGestionnaire &b);
+            /**
+             * @brief Charge le niveau associé au bouton
+             */
             void gererCliqueBoutonGestioCharger(BoutonGestionnaire &b);
+            /**
+             * @brief supprime tous les niveau bonus creer par le joueur
+             */
+            void gererCliqueBoutonGestioSupprimerTous();
             //======================================================================
             //                              DEBUGGING
             //======================================================================

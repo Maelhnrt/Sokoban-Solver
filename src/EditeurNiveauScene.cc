@@ -188,8 +188,6 @@ namespace sokoban {
                 
             }
             //Affichage popUp
-            float x_msg = 320;
-            float y_msg = 300;
             fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
             fondPopup_.setOutlineColor(sf::Color::White);
             fondPopup_.setOutlineThickness(2);
@@ -227,29 +225,33 @@ namespace sokoban {
             }
             if(event.mouseButton.button == sf::Mouse::Left){
                 sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
+                //bouton gestio
+                if(estAfficheGestionnaire){
+                    for(auto &i : boutonGestio_){
+                        if(i.rect.getGlobalBounds().contains(mousePos)){
+                            gererCliqueBoutonGestio(i);
+                            return;
+                        }
+                    }
+                }
                 //outil interface (caisse, mur ...)
                 for(auto & i : boutonsInterface_){
                     if(i.rect.getGlobalBounds().contains(mousePos)){
                         gererCliqueBoutonInterface(i);
                     }
                 }
-                
-                //bouton du plateau
-                for(auto &i : boutonsPlateau_){
-                    if(i.sprite.getGlobalBounds().contains(mousePos)){
-                        actionPlateau(i);
+                if(!estAfficheGestionnaire){
+                    //bouton du plateau
+                    for(auto &i : boutonsPlateau_){
+                        if(i.sprite.getGlobalBounds().contains(mousePos)){
+                            actionPlateau(i);
+                        }
                     }
                 }
                 //bouton option
                 for(auto &i : boutonsOptions_){
                     if(i.rect.getGlobalBounds().contains(mousePos)){
                         gererCliqueBoutonOption(i);
-                    }
-                }
-                //bouton gestio
-                for(auto &i : boutonGestio_){
-                    if(i.rect.getGlobalBounds().contains(mousePos)){
-                        gererCliqueBoutonGestio(i);
                     }
                 }
             }
@@ -265,12 +267,86 @@ namespace sokoban {
     void EditeurNiveauScene::gererCliqueBoutonGestio(BoutonGestionnaire &b){
         switch(b.type){
             case TypeOutil::ActionSupprimer:
-            break;
+                gererCliqueBoutonGestioSuppr(b);
+                break;
             case TypeOutil::ActionApercu:
-            break;
+                break;
             case TypeOutil::ActionCharger:
-            break;
+                gererCliqueBoutonGestioCharger(b);
+                break;
+            case TypeOutil::ActionSupprimerTous:
+                gererCliqueBoutonGestioSupprimerTous();
+                break;
+            default:
+                break;
         }
+    }
+    void EditeurNiveauScene::gererCliqueBoutonGestioCharger(BoutonGestionnaire &b){
+        std::string filename = "Niveau/B_" + std::to_string(b.numLvl) + ".txt";
+        std::ifstream output_ifstream;
+        //création du fichier
+        output_ifstream.open(filename, std::ios_base::in);
+        if (!output_ifstream.is_open()) {
+            estAfficheGestionnaire = false;
+            afficherPopUp("Erreur lors du chargement du niveau.\n", true);
+            return;
+        } else {
+            actionReset();
+            std::string ligne;
+            int index = 0;
+            while(getline(output_ifstream, ligne)){
+                if(index == 0 || index == 11){
+                    index++;
+                    continue;
+                }
+                int y_plateau = index -1;
+                std::string ligneFormate = ligne.substr(1, 10);
+                std::cout << ligneFormate << "\n";
+                for(int i = 0; i < 10; i++){
+                    char c = ligneFormate[i];
+                    int indexPlateau = (i * 10) + y_plateau;
+                    switch(c){
+                        case '#':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::Mur;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::Mur]);
+                            break;
+                        case '.':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::Objectif;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::Objectif]);
+                            break;
+                        case ' ':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::Sol;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::Sol]);
+                            break;
+                        case '$':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::Caisse;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::Caisse]);
+                            break;
+                        case '*':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::CaisseSurObj;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::CaisseSurObj]);
+                            break;
+                        case '@':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::Joueur;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::Joueur]);
+                            joueurPlace = true;
+                            break;
+                        case '+':
+                            boutonsPlateau_[indexPlateau].type = TypeOutil::JoueurSurObj;
+                            boutonsPlateau_[indexPlateau].sprite.setTexture(textures_[TypeOutil::JoueurSurObj]);
+                            joueurPlace = true;
+                            break;
+
+                    }
+                }
+                index++;
+                
+            }
+            output_ifstream.close();
+        }
+        estAfficheGestionnaire = false;
+        std::string msg = "Niveau " + std::to_string(b.numLvl) +" Charge avec succes.\n";
+        afficherPopUp(msg, false);
     }
     void EditeurNiveauScene::gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b){
         std::string commande = "rm Niveau/B_" + std::to_string(b.numLvl) + ".txt";
@@ -282,10 +358,28 @@ namespace sokoban {
             afficherPopUp(msg, false);
         }else{
             std::string msg = "Echec de la suppression du niveau " + std::to_string(b.numLvl) + ".\n";
-            afficherPopUp(msg, false);
+            afficherPopUp(msg, true);
         }
+        estAfficheGestionnaire = false;
         estAJourLvlBonus = false;
     }
+
+    void EditeurNiveauScene::gererCliqueBoutonGestioSupprimerTous(){
+        std::string commande = "rm Niveau/B_*.txt";
+        char *commandeCpy = new char [commande.size()];
+        std::strcpy(commandeCpy, commande.c_str());
+        int res = system(commandeCpy);
+        if(res == 0 ){
+            std::string msg = "Vos niveaux ont ete supprime avec succes.\n";
+            afficherPopUp(msg, false);
+        }else{
+            std::string msg = "Echec de la suppression de vos niveau.\n";
+            afficherPopUp(msg, true);
+        }
+        estAfficheGestionnaire = false;
+        estAJourLvlBonus = false;
+    }
+
     void EditeurNiveauScene::dessiner(sf::RenderWindow& window) {
         window.draw(titre);
         window.draw(infoRetourMenu);
@@ -437,7 +531,7 @@ namespace sokoban {
     }
     void EditeurNiveauScene::gererSurvoleBoutonGestio(const sf::Vector2f &mousePos, BoutonGestionnaire &b){
         bool isHover = b.rect.getGlobalBounds().contains(mousePos) ? true : false;
-        if(b.type == TypeOutil::ActionSupprimer){
+        if(b.type == TypeOutil::ActionSupprimer || b.type == TypeOutil::ActionSupprimerTous){
             sf::Color c = isHover ? sf::Color::Red : sf::Color(200, 0, 0);
             b.rect.setFillColor(c);
         }else{
@@ -593,20 +687,30 @@ namespace sokoban {
 
     void EditeurNiveauScene::actionGestionnaire(){
         std::vector<int> files = getNbNiveauEd();
-        
+        boutonGestio_.clear();
         //========= MISA A JOUR TAILLE ET TEXTE =========
         fondPopup_.setSize(sf::Vector2f(600, 400));
         titrePopup_.setString("GESTIONNAIRE DE NIVEAU");
         fondPopup_.setPosition(320, 150);
         textePopup_.setCharacterSize(15);
-
+        
         std::string txt;
-        int index = 0;
-        for(auto i : files){
-            //affichage du texte
-            txt += "Niveau " + std::to_string(i) + "\n\n";
-            index++;
+        float emplacement_txt;
+        bool estVide = files.empty();
+        if(!estVide){
+            int index = 0;
+            for(auto i : files){
+                //affichage du texte
+                txt += "Niveau " + std::to_string(i) + "\n\n";
+                index++;
+            }
+            emplacement_txt = 5.0f;
+        }else{
+            txt += "Aucun niveau cree.\n";
+            emplacement_txt = 2.0f;
         }
+        
+        
         textePopup_.setString(txt);
 
         //calcul position en fonction du fond et du texte
@@ -614,7 +718,7 @@ namespace sokoban {
         sf::FloatRect boundsTexte = textePopup_.getLocalBounds();
         sf::FloatRect boundsTitre = titrePopup_.getLocalBounds();
 
-        float x_txt = boundsFond.left + (boundsFond.width - boundsTexte.width) / 5.0f;
+        float x_txt = boundsFond.left + (boundsFond.width - boundsTexte.width) / emplacement_txt;
         float y_txt = 200;
         float x_titre = boundsFond.left + (boundsFond.width - boundsTitre.width) / 2.0f;
         float y_titre = 160;
@@ -630,6 +734,10 @@ namespace sokoban {
         infoPopup_.setPosition(325, 535);
         infoPopup_.setString("Appuyer ECHAP pour fermer\n");
         
+        if(estVide){
+            estAfficheGestionnaire = true;
+            return;
+        }
         //========= BOUTON =========
         int y_start = 205;
         for(auto i : files){
@@ -638,9 +746,34 @@ namespace sokoban {
             creerBoutonGestioCharger(i, y_start);
             y_start += 32;
         }
+        creerBoutonGestioSupprTous(515);
+    }
+    void EditeurNiveauScene::creerBoutonGestioSupprTous(int y){
+        BoutonGestionnaire b;
+        b.type = TypeOutil::ActionSupprimerTous;
+        b.numLvl = 0;
+        
+        //GESTION DU TEXTE
+        sf::Text txt;
+        txt.setString("Supprimer Tous");
+        txt.setCharacterSize(20);
+        txt.setFont(police);
+        txt.setFillColor(sf::Color::White);
+        txt.setPosition(sf::Vector2f(725 + 2 , y - 2));
+        //GESTION DU RECTANGLE
+        sf::RectangleShape rect;
+        rect.setOutlineColor(sf::Color::White);
+        rect.setOutlineThickness(2);
+        rect.setFillColor(sf::Color(230, 0, 0));
+        rect.setSize(sf::Vector2f(155, 25));
+        rect.setPosition(725, y);
+        
+        b.rect = rect;
+        b.texte = txt;
+
+        boutonGestio_.push_back(b);
         estAfficheGestionnaire = true;
     }
-
     void EditeurNiveauScene::creerBoutonGestioSuppr(int numFile, int y){
             BoutonGestionnaire b;
             b.type = TypeOutil::ActionSupprimer;
@@ -899,6 +1032,7 @@ namespace sokoban {
         float x_titre = boundsFond.left + (boundsFond.width - boundsTitre.width) / 2.0f;
         titrePopup_.setPosition((int)x_titre, (int) y_titre);
         textePopup_.setPosition((int)x_txt, (int)y_txt);
+        estAfficheGestionnaire = false;
         estAffichePopUp = true;
     }
 
@@ -911,9 +1045,12 @@ namespace sokoban {
         }
     }
     
+
     //==============================================================================================================================
     //=========================================================DEBUGGING============================================================
     //==============================================================================================================================
+
+
     void EditeurNiveauScene::affichageDebugging(Level &l, Etat &e) const{
         std::cout << "PLATEAU : \n";
         for(size_t i = 0; i < 12; i++){
@@ -951,6 +1088,8 @@ namespace sokoban {
         }
         std::cout << "\n";
     }
+
+
     void EditeurNiveauScene::afficheSolution(Rapport r){
         int taille_chemin = r.chemin.size();
         std::cout << "SOLUTION TROUVE EN : " << taille_chemin << " COUPS\n";
