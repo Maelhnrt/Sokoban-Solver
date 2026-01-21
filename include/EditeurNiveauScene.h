@@ -36,7 +36,6 @@ namespace sokoban{
 
                 ActionSupprimer,
                 ActionSupprimerTous,
-                ActionApercu,
                 ActionCharger,
 
                 Aucun // par defaut lorsqu'on lance la page
@@ -279,21 +278,15 @@ namespace sokoban{
              */
             void gererCliqueBoutonGestio(BoutonGestionnaire &b);
             /**
-             * @brief supprime le niveau associe au bouton
+             * @brief supprime le niveau associe au bouton si estTous est vrai alors supprime tous les niveaux
+             * 
+             * @param estTous vrai si le bouton supprimé tous est cliqué faux sinon
              */
-            void gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b);
-            /**
-             * @brief affiche l'aperçu du niveau associé au bouton
-             */
-            void gererCliqueBoutonGestioApercu(BoutonGestionnaire &b);
+            void gererCliqueBoutonGestioSuppr(BoutonGestionnaire &b, bool estTous);
             /**
              * @brief Charge le niveau associé au bouton
              */
             void gererCliqueBoutonGestioCharger(BoutonGestionnaire &b);
-            /**
-             * @brief supprime tous les niveau bonus creer par le joueur
-             */
-            void gererCliqueBoutonGestioSupprimerTous();
             //======================================================================
             //                              DEBUGGING
             //======================================================================
@@ -311,6 +304,12 @@ namespace sokoban{
              * @brief Affiche la solution que le solver trouve
              */
             void afficheSolution(Rapport r);
+            /**
+             * @brief affiche le contenu de BoutonOutil pour debugging
+             * 
+             * @param i bouton a afficher
+             */
+            void afficheBoutonOutil(TypeOutil i);
         public:
             /**
              * Construit un l'interface de l'editeur avec les differentes options en paramètre
