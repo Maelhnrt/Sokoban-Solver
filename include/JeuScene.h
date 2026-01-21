@@ -22,6 +22,8 @@ namespace sokoban {
 
 class JeuScene : public Scene {
 private:
+
+
     //structure pour stocker les boutons des solver
     struct BoutonSolver{
         sf::Text txt;
@@ -67,7 +69,7 @@ private:
     Rapport rapportGreedy_;
 
     std::vector<BoutonSolver> boutonsSolver_;
-    
+
     sf::RectangleShape rectBoutonAStar_;
     sf::Text texteBoutonAStar_;
 

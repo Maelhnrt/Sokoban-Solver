@@ -49,7 +49,7 @@ namespace sokoban
         texteBloque_.setOutlineThickness(3);
         texteBloque_.setPosition(400, 300);
 
-        fondPopup_.setSize(sf::Vector2f(800, 600));
+        fondPopup_.setSize(sf::Vector2f(800, 450));
         fondPopup_.setFillColor(sf::Color(20, 20, 20, 230)); // gris foncé un peu transparent
         fondPopup_.setOutlineColor(sf::Color::White);
         fondPopup_.setOutlineThickness(2);
@@ -59,37 +59,49 @@ namespace sokoban
         texteResultat_.setCharacterSize(24);
         texteResultat_.setFillColor(sf::Color::White);
         texteResultat_.setPosition(330, 150);
-        
-        //CRÉATION DES BOUTONS DES SOLVERS
-        std::vector<std::string> txtBouton = {"Voir A*", "Voir Greedy", "Voir BT"};
-        float x_start = 330;
-        float y_start = 470;
-        for(auto i : txtBouton){
-            BoutonSolver b;
-            sf::RectangleShape rect;
-            sf::Text txt;
-            rect.setSize(sf::Vector2f(200, 50));
-            rect.setOutlineColor(sf::Color::White);
-            rect.setOutlineThickness(2);
-            rect.setPosition(x_start, y_start);
 
-            txt.setFont(font_);
-            txt.setString(i);
-            txt.setCharacterSize(24);
-            txt.setFillColor(sf::Color::White);
-            txt.setPosition(x_start + 50, y_start + 10);
-            b.rect = rect;
-            b.txt = txt;
-            boutonsSolver_.push_back(b);
-            x_start += 170;
-        }
+        // Boutons A*
+        rectBoutonAStar_.setSize(sf::Vector2f(200, 50));
+        rectBoutonAStar_.setOutlineColor(sf::Color::White);
+        rectBoutonAStar_.setOutlineThickness(2);
+        rectBoutonAStar_.setPosition(330, 430);
+
+        texteBoutonAStar_.setFont(font_);
+        texteBoutonAStar_.setString("Voir A*");
+        texteBoutonAStar_.setCharacterSize(24);
+        texteBoutonAStar_.setFillColor(sf::Color::White);
+        texteBoutonAStar_.setPosition(380, 440);
+
+        // bouton BackTracking
+        rectBoutonBackTracking_.setSize(sf::Vector2f(200, 50));
+        rectBoutonBackTracking_.setOutlineColor(sf::Color::White);
+        rectBoutonBackTracking_.setOutlineThickness(2);
+        rectBoutonBackTracking_.setPosition(550, 430);
+
+        texteBoutonBackTracking_.setFont(font_);
+        texteBoutonBackTracking_.setString("Voir BT");
+        texteBoutonBackTracking_.setCharacterSize(24);
+        texteBoutonBackTracking_.setFillColor(sf::Color::White);
+        texteBoutonBackTracking_.setPosition(560, 440);
+
+        // bouton Greedy
+        rectBoutonGreedy_.setSize(sf::Vector2f(200, 50));
+        rectBoutonGreedy_.setOutlineColor(sf::Color::White);
+        rectBoutonGreedy_.setOutlineThickness(2);
+        rectBoutonGreedy_.setPosition(770, 430);
+
+        texteBoutonGreedy_.setFont(font_);
+        texteBoutonGreedy_.setString("Voir Greedy");
+        texteBoutonGreedy_.setCharacterSize(24);
+        texteBoutonGreedy_.setFillColor(sf::Color::White);
+        texteBoutonGreedy_.setPosition(780, 440);
 
         // affichage instruction interface solver
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
         texteInstruction_.setString("Echap : Fermer");
-        texteInstruction_.setPosition(360, 600);
+        texteInstruction_.setPosition(300, 525);
 
         // affichage info coup et retour arrière en heut à droite
         std::string txtCoup = "Coup: " + std::to_string(game_->getNbCoups());
@@ -320,10 +332,19 @@ namespace sokoban
 
         if (showPopup_)
         {
-            for(auto b : boutonsSolver_){
-                window.draw(b.rect);
-                window.draw(b.txt);
-            }
+            window.draw(fondPopup_);
+            window.draw(texteResultat_);
+            window.draw(texteInstruction_);
+
+            window.draw(rectBoutonAStar_);
+            window.draw(texteBoutonAStar_);
+
+
+            window.draw(rectBoutonBackTracking_);
+            window.draw(texteBoutonBackTracking_);
+
+            window.draw(rectBoutonGreedy_);
+            window.draw(texteBoutonGreedy_);
         }
 
         window.draw(texteCoup_);
