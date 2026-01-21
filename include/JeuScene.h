@@ -22,6 +22,12 @@ namespace sokoban {
 
 class JeuScene : public Scene {
 private:
+    //structure pour stocker les boutons des solver
+    struct BoutonSolver{
+        sf::Text txt;
+        sf::RectangleShape rect;
+    };
+
 
     bool chargerNiveau(int niveau);
     void lancerSolver();
@@ -56,30 +62,20 @@ private:
     sf::Text texteInstruction_;
 
     //Ajout  boutons
-    Rapport rapportBFS_;
     Rapport rapportAStar_;
     Rapport rapportBackTracking_;
-    Rapport rapportIDAStar_;
     Rapport rapportGreedy_;
 
-    sf::RectangleShape rectBoutonBFS_;
-    sf::Text texteBoutonBFS_;
-
+    std::vector<BoutonSolver> boutonsSolver_;
+    
     sf::RectangleShape rectBoutonAStar_;
     sf::Text texteBoutonAStar_;
 
     sf::RectangleShape rectBoutonBackTracking_;
     sf::Text texteBoutonBackTracking_;
 
-    sf::RectangleShape rectBoutonIDAStar_;
-    sf::Text texteBoutonIDAStar_;
-
     sf::RectangleShape rectBoutonGreedy_;
     sf::Text texteBoutonGreedy_;
-
-    //bouton indice
-    sf::RectangleShape rectBoutonIndice_;
-    sf::Text texteBoutonIndice_;
     
     std::vector<Direction> solution_;
     bool animationEnCours_;
@@ -92,10 +88,8 @@ private:
     bool calculEnCours_ = false; 
     
     // Stockage des calculs parallèles
-    std::future<Rapport> f_bfs_;
     std::future<Rapport> f_astar_;
     std::future<Rapport> f_bt_;
-    std::future<Rapport> f_ida_;
     std::future<Rapport> f_greedy_;
 
     // Fonction pour rafraichir l'affichage dynamique
@@ -136,10 +130,6 @@ public:
      * Met à jour le texte du nombre de coup
      */
     void mettreAJourCoup();
-    /**
-     * 
-     */
-    void gererBoutonIndice();
 };
 
 } 
