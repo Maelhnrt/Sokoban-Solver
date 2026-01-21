@@ -94,15 +94,6 @@ namespace sokoban {
              */
             static std::vector<Position> getGoalPositionsInMapsOrder(const Level& niveau);
 
-            /**
-             * @brief Vérifie s'il existe une assignation parfaite Caisses <-> Objectifs
-             * en utilisant un matching biparti (Hopcroft-Karp)
-             *
-             * Contrairement à l'Hondrois (Hungarian) qui MINIMISE une somme de coûts, 
-             * ici on vérifie une condition de faisabilité :
-             *  - Chaque caisse doit pouvoir être associée à un objectif atteignable,
-             */
-            static bool hasPerfectGoalMatching(const Etat& e, const std::vector<DistanceMap>& distToGoals);
 
             /**
              * @brief renvoie la distance minimum jusqu'au premier objectif
@@ -118,60 +109,6 @@ namespace sokoban {
             static int getOrganisePenalty(const Level& niveau, const Etat& e);
     };
 
-    /**
-     * @class HopcroftKarp
-     * @brief Implémentation de l'algorithme de Hopcroft-Karp pour le matching biparti
-     *
-     * Il résout le problème :
-     * "Peut-on associer chaque élément du groupe gauche à un élément distinct du groupe droit ?"
-     * en temps O(E * sqrt(V)) (voir wiki), ce qui est très rapide pour nos tailles Sokoban
-     *
-     * Dans le contexte du Sokoban : 
-     * - Groupe gauche = caisses
-     * - Groupe droit = objectifs
-     * - Arête (i -> j) si la caisse i peut atteindre l'objectif j (selon nos distances BFS pré-calculées)
-     *
-     * Cela sert de "condition nécessaire" :
-     * si aucun matching parfait n'existe, l'état n'est pas bon
-     */
-    class HopcroftKarp {
-        public:
-            /**
-             * @brief Construit un graphe biparti vide
-             * @param leftSize Taille du groupe gauche (nombre de caisses)
-             * @param rightSize Taille du groupe droit (nombre d'objectifs)
-             */
-            HopcroftKarp(int leftSize, int rightSize);
-
-            /**
-             * @brief Ajoute une arête du noeud u (gauche) vers v (droit).
-             * @param u Index dans [0..leftSize-1]
-             * @param v Index dans [0..rightSize-1]
-             */
-            void addEdge(int u, int v);
-
-            /**
-             * @brief Calcule la taille du matching maximum.
-             * @return int Nombre de paires trouvées (<= leftSize)
-             */
-            int maxMatching();
-
-            /**
-             * @brief Renvoie le degré du noeud gauche u
-             */
-            int degreeLeft(int u) const;
-
-        private:
-            int nL, nR;
-
-            std::vector<std::vector<int>> adj; //adj[u] = liste des v atteignables
-            std::vector<int> dist;
-            std::vector<int> matchL; // matchL[u] = v
-            std::vector<int> matchR; // matchR[v] = u
-
-            bool bfs();
-            bool dfs(int u);
-    };
 }
 
 #endif

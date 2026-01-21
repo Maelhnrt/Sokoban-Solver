@@ -225,33 +225,6 @@ namespace sokoban {
         return goals;
     }
 
-    bool Heuristics::hasPerfectGoalMatching(const Etat& e, const std::vector<DistanceMap>& distToGoals) {
-        const int INF = 10000;
-
-        std::vector<Position> boxes(e.positionCaisse.begin(), e.positionCaisse.end());
-        int n = (int)boxes.size();
-        int m = (int)distToGoals.size();
-
-        if (n == 0) return true;
-        if (m < n) return false;
-
-        HopcroftKarp hk(n, m);
-
-        for (int i = 0; i < n; ++i) {
-            const auto& b = boxes[i];
-
-            for (int j = 0; j < m; ++j) {
-                if (distToGoals[j][b.y][b.x] < INF) {
-                    hk.addEdge(i, j);
-                }
-            }
-
-            // Prune immédiat : une caisse n'a aucun objectif atteignable
-            if (hk.degreeLeft(i) == 0) return false;
-        }
-
-        return hk.maxMatching() == n;
-    }
 
     int Heuristics::minDistToAnyGoal(const std::vector<sokoban::Heuristics::DistanceMap>& maps,
                                    const sokoban::Position& p) {
@@ -285,72 +258,6 @@ namespace sokoban {
     }
 
 
-    HopcroftKarp::HopcroftKarp(int leftSize, int rightSize)
-        : nL(leftSize), nR(rightSize),
-          adj(leftSize),
-          dist(leftSize, -1),
-          matchL(leftSize, -1),
-          matchR(rightSize, -1) {}
-
-    void HopcroftKarp::addEdge(int u, int v) {
-        adj[u].push_back(v);
-    }
-
-    int HopcroftKarp::degreeLeft(int u) const {
-        return (u >= 0 && u < nL) ? (int)adj[u].size() : 0;
-    }
-
-    bool HopcroftKarp::bfs() {
-        std::queue<int> q;
-        bool foundFreeRight = false;
-
-        for (int u = 0; u < nL; ++u) {
-            if (matchL[u] == -1) {
-                dist[u] = 0;
-                q.push(u);
-            } else {
-                dist[u] = -1;
-            }
-        }
-
-        while (!q.empty()) {
-            int u = q.front(); q.pop();
-            for (int v : adj[u]) {
-                int u2 = matchR[v];
-                if (u2 == -1) {
-                    foundFreeRight = true;
-                } else if (dist[u2] == -1) {
-                    dist[u2] = dist[u] + 1;
-                    q.push(u2);
-                }
-            }
-        }
-        return foundFreeRight;
-    }
-
-    bool HopcroftKarp::dfs(int u) {
-        for (int v : adj[u]) {
-            int u2 = matchR[v];
-            if (u2 == -1 || (dist[u2] == dist[u] + 1 && dfs(u2))) {
-                matchL[u] = v;
-                matchR[v] = u;
-                return true;
-            }
-        }
-        dist[u] = -1;
-        return false;
-    }
-
-    int HopcroftKarp::maxMatching() {
-        int matching = 0;
-        while (bfs()) {
-            for (int u = 0; u < nL; ++u) {
-                if (matchL[u] == -1 && dfs(u)) {
-                    matching++;
-                }
-            }
-        }
-        return matching;
-    }
+   
 
 } // namespace sokoban

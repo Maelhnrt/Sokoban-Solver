@@ -47,14 +47,20 @@ namespace sokoban {
         static bool estBloque(const Level& niveau, const Etat& e);
 
         /**
-         * @brief Renvoie vrai si un mur ou une caisse se trouve à la position p
+         * @brief Vérifie si une caisse est bloquée par des murs et des caisses environnant
+         * tout en s'assurant que toutes les caisses ne soient pas bloquées.
          */
-        static bool isBlocked(const Level& niveau, const Etat& e, Position p);
+        static bool freezeDeadlockGlobal(const Level& niveau, const Etat& e);
 
         /**
-         * @brief Vérifie si une caisse est bloquée par des murs et des caisses environnant
+         * @brief Vérifie si une caisse poussée n'entre pas dans un couloir condamné
          */
-        static bool freezeDeadlockLocal(const Level& niveau, const Etat& e, Position posBox);
+        static bool isCorridorDeadlock(const Level& niveau, const Etat& e, Position p);
+
+
+
+
+
     };
 }
 

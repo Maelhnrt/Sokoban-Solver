@@ -58,6 +58,7 @@ namespace sokoban {
             { &m_texCrate_Goal,     L"Une fois que la caisse est correctement placée\n elle change d'apparence."},
             { nullptr,              L"Vous ne pouvez pas tirer les caisses." },
             { nullptr,              L"Touche H pour ouvrir le menu des solvers." },
+            { nullptr,              L"Touche G dans les solvers pour les arrêter."},
             { nullptr,              L"Touche BACKSPACE pour annuler un coup." },
             { nullptr,              L"Touche ECHAP pour retourner au menu." }
         };

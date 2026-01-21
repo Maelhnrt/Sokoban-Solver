@@ -3,6 +3,12 @@
 
 namespace sokoban {
 
+    struct PositionHash {
+        std::size_t operator()(const sokoban::Position& p) const {
+            return std::hash<int>()(p.x) ^ (std::hash<int>()(p.y) << 1);
+        }
+    };
+
     // =========================================================
     //                  SAFEMAP (BFS INVERSÉ)
     // =========================================================
@@ -134,7 +140,7 @@ namespace sokoban {
                         Position murVoisin = {voisin.x + dx[i], voisin.y + dy[i]};
 
                         if (niveau.isWall(murVoisin)) {
-                            if (!niveau.isGoal(p) || !niveau.isGoal(voisin)) {
+                            if (!niveau.isGoal(p) && !niveau.isGoal(voisin)) {
                                 return true;
                             }
                         }
@@ -253,21 +259,115 @@ namespace sokoban {
 
     }
 
-    bool Deadlock::isBlocked(const Level& niveau, const Etat& e, Position p) {
-        return niveau.isWall(p) || e.positionCaisse.count(p);
+    bool Deadlock::freezeDeadlockGlobal(const Level& niveau, const Etat& e) {
+        std::unordered_set<Position, PositionHash> frozenBoxes;
+
+        auto isFrozenObstacle = [&](Position p) {
+            return niveau.isWall(p) || frozenBoxes.count(p);
+        };
+
+        bool changement = true;
+
+        do {
+            changement = false;
+            for (const auto& c : e.positionCaisse) {
+                bool blockL = isFrozenObstacle({c.x - 1, c.y});
+                bool blockR = isFrozenObstacle({c.x + 1, c.y});
+                bool blockU = isFrozenObstacle({c.x, c.y - 1});
+                bool blockD = isFrozenObstacle({c.x, c.y + 1});
+
+                bool stuckH = blockL && blockR;
+                bool stuckV = blockU && blockD;
+
+                if (stuckH && stuckV) {
+                    if (!frozenBoxes.count(c)) {
+                        frozenBoxes.insert(c);
+                        changement = true;
+                    }
+                }
+            }
+
+        } while (changement);
+
+        for (const auto& f : frozenBoxes) {
+            if (!niveau.isGoal(f)) return true;
+        }
+
+        return false;
     }
 
-    bool Deadlock::freezeDeadlockLocal(const Level& niveau, const Etat& e, Position boxPos) {
-        if (niveau.isGoal(boxPos)) return false;
-
-        bool blockL = isBlocked(niveau, e, {boxPos.x - 1, boxPos.y});
-        bool blockR = isBlocked(niveau, e, {boxPos.x + 1, boxPos.y});
-        bool blockU = isBlocked(niveau, e, {boxPos.x, boxPos.y - 1});
-        bool blockD = isBlocked(niveau, e, {boxPos.x, boxPos.y + 1});
-
-        bool stuckH = blockL && blockR;
-        bool stuckV = blockU && blockD;
-
-        return stuckH && stuckV;
+    bool Deadlock::isCorridorDeadlock(const Level& niveau, const Etat& e, Position p) {
+        int w = niveau.getWidth();
+        int h = niveau.getHeight();
+        
+        // Vérifie si la caisse est dans un couloir horizontal ou vertical
+        bool horizontalCorridor = (niveau.isWall({p.x, p.y - 1}) && 
+                                niveau.isWall({p.x, p.y + 1}));
+        bool verticalCorridor = (niveau.isWall({p.x - 1, p.y}) && 
+                                niveau.isWall({p.x + 1, p.y}));
+        
+        if (!horizontalCorridor && !verticalCorridor)
+            return false;
+        
+        // Si dans un couloir horizontal
+        if (horizontalCorridor) {
+            bool leftExit = false;
+            for (int x = p.x - 1; x >= 0; x--) {
+                if (niveau.isWall({x, p.y})) break;
+                if (e.positionCaisse.count({x, p.y})) break;
+                if (niveau.isGoal({x, p.y})) return false; // But trouvé
+                if (!niveau.isWall({x, p.y - 1}) || !niveau.isWall({x, p.y + 1})) {
+                    leftExit = true;
+                    break;
+                }
+            }
+            
+            bool rightExit = false;
+            for (int x = p.x + 1; x < w; x++) {
+                if (niveau.isWall({x, p.y})) break;
+                if (e.positionCaisse.count({x, p.y})) break;
+                if (niveau.isGoal({x, p.y})) return false;
+                if (!niveau.isWall({x, p.y - 1}) || !niveau.isWall({x, p.y + 1})) {
+                    rightExit = true;
+                    break;
+                }
+            }
+            
+            return !leftExit && !rightExit;
+        }
+        
+        // Si dans un couloir vertical
+        if (verticalCorridor) {
+            bool topExit = false;
+            for (int y = p.y - 1; y >= 0; y--) {
+                if (niveau.isWall({p.x, y})) break;
+                if (e.positionCaisse.count({p.x, y})) break;
+                if (niveau.isGoal({p.x, y})) return false;
+                if (!niveau.isWall({p.x - 1, y}) || !niveau.isWall({p.x + 1, y})) {
+                    topExit = true;
+                    break;
+                }
+            }
+            
+            bool bottomExit = false;
+            for (int y = p.y + 1; y < h; y++) {
+                if (niveau.isWall({p.x, y})) break;
+                if (e.positionCaisse.count({p.x, y})) break;
+                if (niveau.isGoal({p.x, y})) return false;
+                if (!niveau.isWall({p.x - 1, y}) || !niveau.isWall({p.x + 1, y})) {
+                    bottomExit = true;
+                    break;
+                }
+            }
+            
+            return !topExit && !bottomExit;
+        }
+        
+        return false;
     }
-}
+
+
+    
+
+
+} // namespace sokoban

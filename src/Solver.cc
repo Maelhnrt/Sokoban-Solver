@@ -96,9 +96,10 @@ namespace sokoban {
 
     struct CompareNodeAStar {
         bool operator()(const std::shared_ptr<NodeAStar>& a, const std::shared_ptr<NodeAStar>& b) const {
-          if (a->cout_h != b->cout_h) return a->cout_h > b->cout_h;
+          
 
           if (a->cout_f != b->cout_f) return a->cout_f > b->cout_f;
+          if (a->cout_h != b->cout_h) return a->cout_h > b->cout_h;
           return a->cout_g > b->cout_g;
         }
     };
@@ -237,7 +238,6 @@ namespace sokoban {
     return cheminFinal;
   }
 
-  
 
 
     // =========================================================
@@ -261,13 +261,20 @@ namespace sokoban {
         return {"A* (Deadlock Init)", false, 0, 0, 0, {}};
     }
 
+    for(const auto& c : etatInitial.positionCaisse) {
+        if (Deadlock::estDeadlock2x2(niveau, etatInitial, c)) {
+            return {"A* (Deadlock Init - 2x2)", false, 0, 0, 0, {}};
+        }
+    }
+
     int nbCaisses = etatInitial.positionCaisse.size();
-    int POIDS_H = 1;
+    int POIDS_H = 5;
+    int POIDS_G = 2;
     int hDesordre = 0;
 
     // Si peu de caisses, on force l'algo à être très glouton
     // On sacrifie la longueur du chemin pour trouver une solution vite
-    if (nbCaisses < 8)
+    if (nbCaisses >= 8)
         hDesordre = Heuristics::getOrganisePenalty(niveau, etatInitial);
 
     std::priority_queue<std::shared_ptr<NodeAStar>,
@@ -285,7 +292,7 @@ namespace sokoban {
     n->hashCanonique = g_zobrist.hash(etatCanon);
     n->cout_g = 0;
     n->cout_h = Heuristics::scoreHungarian(etatInitial, mapsDistances) + hDesordre;
-    n->cout_f = n->cout_g + (POIDS_H * n->cout_h);
+    n->cout_f = (POIDS_G * n->cout_g) + (POIDS_H * n->cout_h);
     n->parent = nullptr;
 
     openSet.push(n);
@@ -395,24 +402,23 @@ namespace sokoban {
           }
           if (impossible) continue;
 
-          if (Deadlock::estDeadlock2x2(niveau, nextState, pushTo))
-            continue;
-
-          if (Deadlock::freezeDeadlockLocal(niveau, nextState, pushTo))
-            continue;
-
-          if (Deadlock::isWallDeadlock(niveau, nextState, pushTo))
-            continue;
-          
-          if (Deadlock::isCornerDeadlock(niveau, pushTo)) continue;
-
-          if (!Heuristics::hasPerfectGoalMatching(nextState, mapsDistances))
-            continue;
+          for (const auto& c : nextState.positionCaisse) {
+            if (Deadlock::estDeadlock2x2(niveau, nextState, c)) {
+                continue;
+            }
+          }
 
           if (Deadlock::estBloque(niveau, nextState))
             continue;
 
-          
+          if (Deadlock::freezeDeadlockGlobal(niveau, nextState))
+            continue;
+
+          if (Deadlock::isWallDeadlock(niveau, nextState, pushTo))
+            continue;
+
+          if (Deadlock::isCorridorDeadlock(niveau, nextState, pushTo))
+            continue;
 
           // CANONISATION ICI
           Etat nextCanon = nextState;
@@ -440,7 +446,7 @@ namespace sokoban {
 
             neighbor->cout_h =
                 Heuristics::scoreHungarian(nextState, mapsDistances) + hDesordre;
-            neighbor->cout_f = neighbor->cout_g + (POIDS_H * neighbor->cout_h);
+            neighbor->cout_f = (POIDS_G * neighbor->cout_g) + (POIDS_H * neighbor->cout_h);
             neighbor->parent = current;
             neighbor->posJoueurAvantPoussee = pushFrom;
             neighbor->directionPoussee = dirs[i];
@@ -1024,7 +1030,7 @@ namespace sokoban {
                             // Coins statiques
                             else if (staticDeadlocks[newBoxPos.y][newBoxPos.x]) mouvementInterdit = true;
 
-                            else if (Deadlock::freezeDeadlockLocal(niveau, res.nouvelEtat, newBoxPos)) mouvementInterdit = true;
+                            else if (Deadlock::freezeDeadlockGlobal(niveau, res.nouvelEtat)) mouvementInterdit = true;
 
                             // Carré 2x2 local
                             else if (Deadlock::estDeadlock2x2(niveau, res.nouvelEtat, newBoxPos)) mouvementInterdit = true;

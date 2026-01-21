@@ -3,6 +3,7 @@
 #define SOKOBAN_CHANGEMENT_SCENE_H
 
 #include "../include/Scene.h"
+#include "Game.h"
 
 namespace sokoban {
     enum class SceneType {Menu, Jeu, Victoire, Regles, Score, Editeur, Credit, Niveau, Quitter};
