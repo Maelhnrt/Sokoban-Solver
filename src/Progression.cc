@@ -80,13 +80,24 @@ namespace sokoban {
         return scores;
     }
 
-    /** 
-     * Réinitialise la progression 
-    */
-    void Progression::reset() {
-        std::ofstream f1(nomFichierSauvegarde);
-        f1 << 0;
-        std::ofstream f2(nomFichierScores);
+    /**
+     * Effacer la progression des niveaux (retour au niveau 0)
+     */
+   void Progression::resetNiveaux() {
+        std::ofstream f(nomFichierSauvegarde);
+        if (f.is_open()) {
+            f << 0;
+            f.close();
+        }
     }
+
+    /**
+     * Effacer les scores : plus aucun score
+     */
+    void Progression::resetScores() {
+        std::ofstream f(nomFichierScores, std::ios::trunc);
+    }
+
+
 }
 

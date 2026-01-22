@@ -100,7 +100,7 @@ namespace sokoban
         texteInstruction_.setFont(font_);
         texteInstruction_.setCharacterSize(18);
         texteInstruction_.setFillColor(sf::Color::Yellow);
-        texteInstruction_.setString("Echap : Fermer");
+        texteInstruction_.setString("Echap : Fermer | G : Arreter les calculs");
         texteInstruction_.setPosition(300, 525);
 
         // affichage info coup et retour arrière en heut à droite

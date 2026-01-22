@@ -35,9 +35,17 @@ public:
     std::map<int, MeilleurScore> chargerTousLesScores() const;
 
     /**
-     * effacer toute la progression 
+     * effacer la progression Niveaux 
      */
-    void reset();
+    void resetNiveaux();
+
+     /**
+     * effacer la progression Scores 
+     */
+    void resetScores();
+
+
+
 };
 
 } 

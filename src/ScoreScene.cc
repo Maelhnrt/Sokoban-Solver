@@ -20,6 +20,20 @@ ScoreScene::ScoreScene(ChangementScene& m) : manager(m) {
     titre.setFillColor(sf::Color::Yellow);
     titre.setPosition(350, 40);
 
+    //Reset
+    rectBoutonReset_.setSize(sf::Vector2f(200, 40));
+    rectBoutonReset_.setPosition(950, 650);
+    rectBoutonReset_.setFillColor(sf::Color(180, 0, 0)); 
+    rectBoutonReset_.setOutlineColor(sf::Color::White);
+    rectBoutonReset_.setOutlineThickness(2);
+
+    texteBoutonReset_.setFont(police);
+    texteBoutonReset_.setString("Reset Scores");
+    texteBoutonReset_.setCharacterSize(20);
+    texteBoutonReset_.setFillColor(sf::Color::White);
+    texteBoutonReset_.setPosition(980, 658);
+   
+
     chargerMeilleursScores();
 }
 /**
@@ -114,13 +128,23 @@ void ScoreScene::chargerMeilleursScores() {
  * @param event L'événement SFML 
  */
 void ScoreScene::gererEvenement(sf::Event& event) {
-    // Retour au menu si on appuie sur Echap ou si on clique n'importe où
+    // Retour au menu si on appuie sur Echap
     if (event.type == sf::Event::KeyPressed) {
-        manager.changerScene(SceneType::Menu); //
+        if (event.key.code == sf::Keyboard::Escape) {
+            manager.changerScene(SceneType::Menu); 
+        }
     }
     
-    if (event.type == sf::Event::MouseButtonPressed) {
-         manager.changerScene(SceneType::Menu);
+    if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+        sf::Vector2f souris(event.mouseButton.x, event.mouseButton.y);
+
+        // Si on clique sur RESET
+        if (rectBoutonReset_.getGlobalBounds().contains(souris)) {
+            std::ofstream fichier("sauvegarde/scores.txt", std::ios::trunc);
+            fichier.close();
+            chargerMeilleursScores();
+            std::cout << "Scores effaces !" << std::endl;
+        }
     }
 }
 
@@ -136,11 +160,15 @@ void ScoreScene::dessiner(sf::RenderWindow& window) {
     for (const auto& ligne : lignesScores) {
         window.draw(ligne);
     }
+
+    //reset
+    window.draw(rectBoutonReset_);
+    window.draw(texteBoutonReset_);
     
     // Instruction de retour
     sf::Text info;
     info.setFont(police);
-    info.setString("Appuyez sur n'importe quelle touche pour revenir");
+    info.setString("Echap : Retour au Menu");
     info.setCharacterSize(15);
     info.setPosition(500, 650);
     window.draw(info);

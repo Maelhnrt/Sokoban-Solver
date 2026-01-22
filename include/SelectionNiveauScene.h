@@ -29,6 +29,11 @@ private:
     //editeur de niveau pour savoir si notre affichage est a jour
     EditeurNiveauScene &editeur_;
 
+    //bouton reset
+    sf::RectangleShape rectBoutonReset_;
+    sf::Text texteBoutonReset_;
+
+
 public:
     SelectionNiveauScene(ChangementScene& m, EditeurNiveauScene &ed);
 

@@ -26,6 +26,9 @@ private:
     std::vector<sf::Text> lignesScores;
     
     sf::RectangleShape fondTitre;
+
+    sf::RectangleShape rectBoutonReset_;
+    sf::Text texteBoutonReset_;
 };
 
 } 

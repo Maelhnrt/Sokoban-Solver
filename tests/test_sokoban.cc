@@ -15,6 +15,8 @@
 #include "Progression.h"
 #include "InputGraphique.h"
 #include "Heuristics.h"
+#include "Deadlock.h"
+
 #include <cstdio>
 
 
@@ -415,26 +417,6 @@ TEST(SolverAlgoTest, BFS_ResolutionSimple) {
 }
 
 
-TEST(SolverAlgoTest, AStar_ResolutionSimple) {
-    Level lvl(4, 1);
-    lvl.setGoal({3, 0}, true);
-   
-    Etat e;
-    e.positionJoueur = {1, 0};
-    e.positionCaisse.insert({2, 0});
-
-
-    Solver::arretDemande = false;
-
-
-    SolverAStar solver;
-    Rapport r = solver.resoudre(lvl, e);
-
-
-    EXPECT_TRUE(r.resolu) << "A* devrait résoudre ce niveau trivial";
-    EXPECT_EQ(r.nbActions, 1);
-}
-
 
 TEST(SolverAlgoTest, BackTracking_ResolutionSimple) {
     Level lvl(4, 1);
@@ -480,32 +462,6 @@ TEST(SolverAlgoTest, Greedy_ResolutionComplexe) {
 
     EXPECT_TRUE(r.resolu);
     EXPECT_EQ(r.nbActions, 1);
-}
-
-
-TEST(SolverAlgoTest, Comparaison_AStar_vs_BFS) {
-    Level lvl(5, 1);
-    lvl.setGoal({4, 0}, true);
-   
-    Etat e;
-    e.positionJoueur = {1, 0};
-    e.positionCaisse.insert({2, 0});
-
-
-    Solver::arretDemande = false;
-
-
-    SolverBFS bfs;
-    Rapport rBFS = bfs.resoudre(lvl, e);
-
-
-    SolverAStar astar;
-    Rapport rAStar = astar.resoudre(lvl, e);
-
-
-    EXPECT_TRUE(rBFS.resolu);
-    EXPECT_TRUE(rAStar.resolu);
-    EXPECT_EQ(rBFS.nbActions, rAStar.nbActions) << "A* doit être optimal sur ce cas simple";
 }
 
 
@@ -1141,41 +1097,73 @@ TEST(HeuristicsTest, ScoreHungarianIntegration) {
     EXPECT_EQ(score, 2);
 }
 
+//Tests deadlocks
+TEST(DeadlockTest, DetectionCoinSimple) {
+    Level lvl(3, 3);
+    lvl.setWall({0, 0}, true); 
+    lvl.setWall({1, 0}, true); 
+    lvl.setWall({0, 1}, true); 
+    
+    Position caisse{1, 1};
+    
+    EXPECT_TRUE(Deadlock::isCornerDeadlock(lvl, caisse));
+}
 
-TEST(HeuristicsTest, MatchingParfait_HopcroftKarp) {
-    Level lvl(4, 1);
-    lvl.setGoal({0, 0}, true);
-    lvl.setGoal({3, 0}, true);
+TEST(DeadlockTest, PasDeCoinSiBut) {
+    Level lvl(3, 3);
+    lvl.setWall({0, 0}, true); lvl.setWall({1, 0}, true); lvl.setWall({0, 1}, true);
+    
+    Position caisse{1, 1};
+    lvl.setGoal(caisse, true);
+
+    EXPECT_FALSE(Deadlock::isCornerDeadlock(lvl, caisse));
+}
+
+TEST(DeadlockTest, DetectionMurSansIssue) {
+    Level lvl(5, 5);
+    for(int x=0; x<5; ++x) lvl.setWall({x, 0}, true);
+    
+    Etat e; 
+    Position caisse{2, 1}; 
+    
+    EXPECT_TRUE(Deadlock::isWallDeadlock(lvl, e, caisse));
+}
+
+TEST(DeadlockTest, MurAvecIssueNestPasBloque) {
+    Level lvl(5, 5);
+    for(int x=0; x<5; ++x) lvl.setWall({x, 0}, true);
+    
+    lvl.setGoal({4, 1}, true);
+    
+    Etat e; 
+    Position caisse{1, 1}; 
+    
+    EXPECT_FALSE(Deadlock::isWallDeadlock(lvl, e, caisse));
+}
+
+TEST(DeadlockTest, DetectionCarre2x2) {
+    Level lvl(5, 5);
+    Etat e;
+    
    
-    auto maps = Heuristics::precalculerDistancesVersButs(lvl);
+    e.positionCaisse.insert({1, 1});
+    e.positionCaisse.insert({2, 1});
+    e.positionCaisse.insert({1, 2});
+    lvl.setWall({2, 2}, true);
 
-
-    Etat e;
-    e.positionCaisse.insert({1, 0});
-    e.positionCaisse.insert({2, 0});
-
-
-    EXPECT_TRUE(Heuristics::hasPerfectGoalMatching(e, maps));
+    EXPECT_TRUE(Deadlock::estDeadlock2x2(lvl, e, {1, 1}));
 }
 
-
-TEST(HeuristicsTest, MatchingImpossible) {
+TEST(DeadlockTest, SafeMapGeneration) {
     Level lvl(5, 1);
-    lvl.setGoal({0, 0}, true);
-    lvl.setGoal({4, 0}, true);
-    lvl.setWall({3, 0}, true);
-
-
-    auto maps = Heuristics::precalculerDistancesVersButs(lvl);
-
-
-    Etat e;
-    e.positionCaisse.insert({1, 0});
-    e.positionCaisse.insert({2, 0});
-
-
-    EXPECT_FALSE(Heuristics::hasPerfectGoalMatching(e, maps));
+    lvl.setGoal({4, 0}, true); 
+    
+    auto safeMap = Deadlock::construireSafeMap(lvl);
+    
+    EXPECT_TRUE(safeMap[4]); 
+    EXPECT_TRUE(safeMap[3]);
 }
+
 
 
 

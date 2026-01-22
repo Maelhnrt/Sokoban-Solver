@@ -24,6 +24,19 @@ SelectionNiveauScene::SelectionNiveauScene(ChangementScene& m, EditeurNiveauScen
     titre.setFillColor(sf::Color::White);
     titre.setPosition(450, 50);
 
+    //RESET
+    rectBoutonReset_.setSize(sf::Vector2f(220, 40));
+    rectBoutonReset_.setPosition(950, 50); 
+    rectBoutonReset_.setFillColor(sf::Color(180, 0, 0)); 
+    rectBoutonReset_.setOutlineColor(sf::Color::White);
+    rectBoutonReset_.setOutlineThickness(2);
+
+    texteBoutonReset_.setFont(police);
+    texteBoutonReset_.setString("Reset Progression");
+    texteBoutonReset_.setCharacterSize(20);
+    texteBoutonReset_.setFillColor(sf::Color::White);
+    texteBoutonReset_.setPosition(965, 58);
+
     size_t niveauMax = progression.chargerNiveauMax(); 
     estBonus_ = false;
 
@@ -147,6 +160,19 @@ void SelectionNiveauScene::gererEvenement(sf::Event& event) {
     if (event.type == sf::Event::MouseButtonPressed) {
         sf::Vector2f mousePos(event.mouseButton.x, event.mouseButton.y);
         if (event.mouseButton.button == sf::Mouse::Left) {
+            if (rectBoutonReset_.getGlobalBounds().contains(mousePos)) {
+                progression.resetNiveaux();
+                std::cout << "Progression reinitialisee !" << std::endl;
+                // on grise tout sauf le niveau 0
+                for (size_t i = 0; i < boutonRetour; ++i) {
+                    if (i == 0) {
+                        boutons[i].setFillColor(sf::Color::Blue);
+                    } else {
+                        boutons[i].setFillColor(sf::Color(100, 100, 100));
+                    }
+                }
+                return; 
+            }
             for (size_t i = 0; i < nbBouton; ++i) {
                 //Si on clique sur le bouton de retour au menu
                 if (boutons[i].getGlobalBounds().contains(mousePos)) {
@@ -273,6 +299,8 @@ void SelectionNiveauScene::mettreAJour() {
 
 void SelectionNiveauScene::dessiner(sf::RenderWindow& window) {
     window.draw(titre);
+    window.draw(rectBoutonReset_);
+    window.draw(texteBoutonReset_);
     size_t nbBouton = boutons.size();
     mettreAJour();
     if(!estBonus_){
