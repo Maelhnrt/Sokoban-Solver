@@ -99,21 +99,23 @@ namespace sokoban {
         for(size_t i = 0; i < 3; i++){
             sf::RectangleShape rect(sf::Vector2f(300, 40));
             rect.setPosition(pos[i].x, pos[i].y);
-            rect.setOutlineColor(sf::Color(100, 100, 10));
             rect.setOutlineThickness(2);
             // texte du bouton
             sf::Text txt;
             txt.setFont(police);
             txt.setString(tabTxt[i]);
             txt.setCharacterSize(30);
-            if(i != 3){
+            if(i != 2){
                 txt.setFillColor(sf::Color::Black);
+                rect.setFillColor(sf::Color::White);
+                rect.setOutlineColor(sf::Color(100, 100, 10));
             }else{
                 txt.setFillColor(sf::Color::White);
-                rectBoutonReset_.setFillColor(sf::Color(180, 0, 0));
+                rect.setFillColor(sf::Color(180, 0, 0));
+                rect.setOutlineColor(sf::Color::White);
             }
             // Centrage du texte
-            txt.setPosition(pos[i].x + 20, pos[i].y + 5);
+            txt.setPosition(pos[i].x + 20, pos[i].y + 2);
             BoutonNiveau b = {index, rect, txt};
             boutonsOutils_.push_back(b);
             index++;
@@ -193,6 +195,7 @@ namespace sokoban {
         }
     }
 
+
 //================================================================================================
 //                                  FONCTION INTERNE DE LA CLASSE
 //================================================================================================
@@ -223,12 +226,12 @@ namespace sokoban {
             manager.changerScene(SceneType::Menu);
         }else if(b.niveau == -1) {
             estBonus_ = !estBonus_;
-            std::string msg = estBonus_ ? "Niveaux Bonus" : "Niveaux Classiques";
+            std::string msg = estBonus_ ? "Niveaux Classiques" : "Niveaux Bonus";
             std::cout << msg <<"\n";
             b.txt.setString(msg);
         }else{
             progression.resetNiveaux();
-                std::cout << "Progression reinitialisee !" << std::endl;
+            std::cout << "Progression reinitialisee !" << std::endl;
         }
     }
 
@@ -297,12 +300,15 @@ namespace sokoban {
 
 
     void SelectionNiveauScene::gererSurvoleBoutonOutil(BoutonNiveau &b, sf::Vector2f &mousePos){
+        bool estReset = b.niveau == 0;
         if(b.rect.getGlobalBounds().contains(mousePos)){
-            b.rect.setFillColor(sf::Color::Blue);
+            sf::Color c = estReset ? sf::Color::Red : sf::Color::Blue;
+            b.rect.setFillColor(c);
             b.txt.setFillColor(sf::Color::White);
         }else{
-            b.rect.setFillColor(sf::Color::White);
-            b.txt.setFillColor(sf::Color::Black);
+            sf::Color c = estReset ? sf::Color(180, 0, 0) : sf::Color::White;
+            b.rect.setFillColor(c);
+            if(!estReset) b.txt.setFillColor(sf::Color::Black);
         }
     }
 } 
