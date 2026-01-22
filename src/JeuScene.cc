@@ -16,10 +16,9 @@ namespace sokoban
         return oss.str();
     }
 
-    JeuScene::JeuScene(int niveau, ChangementScene &m, AffichageGraphique &gfx, sf::RenderWindow &window, bool estBonus)
+    JeuScene::JeuScene(int niveau, ChangementScene &m, AffichageGraphique &gfx, bool estBonus)
 
         : niveau_(niveau),
-          fenetreJeu(window),
           progression_("sauvegarde/progression.txt", "sauvegarde/scores.txt"),
           manager_(m),
           gfx_(gfx),
@@ -106,17 +105,20 @@ namespace sokoban
         // affichage info coup et retour arrière en heut à droite
         std::string txtCoup = "Coup: " + std::to_string(game_->getNbCoups());
         std::string txtRetour = "Retour: " + std::to_string(game_->getNbAnnulations());
-        texteCoup_.setFont(font_);
-        texteCoup_.setString(txtCoup);
-        // texteCoup_.setCharacterSize(24);
-        texteCoup_.setFillColor(sf::Color::White);
-        texteCoup_.setPosition(400, 670);
-
-        texteRetour_.setFont(font_);
-        texteRetour_.setString(txtRetour);
-        // texteRetour_.setCharacterSize(24);
-        texteRetour_.setFillColor(sf::Color::White);
-        texteRetour_.setPosition(225, 670);
+        std::string txtNiveau = "Niv " + std::to_string(niveau_);
+        std::vector<std::string> tabTxt = {txtCoup, txtRetour, txtNiveau};
+        std::vector<Position> pos = {{200, 670}, {25, 670}, {1185, 0}};
+        int index = 0;
+        for(size_t i = 0; i < 3; i++){
+            sf::Text txt;
+            txt.setFont(font_);
+            txt.setCharacterSize(30);
+            txt.setFillColor(sf::Color::White);
+            txt.setPosition(pos[index].x, pos[index].y);
+            txt.setString(tabTxt[index]);
+            index ++;
+            txtInfo_.push_back(txt);
+        }
     }
 
     void JeuScene::lancerSolver()
@@ -238,11 +240,9 @@ namespace sokoban
         {
         case Input::Action::Deplacement:
             game_->deplacerJoueur(res.direction);
-            mettreAJourCoup();
             break;
         case Input::Action::Annuler:
             game_->annuler();
-            mettreAJourRetourArriere();
             break;
         case Input::Action::Quitter:
             Solver::arretDemande = true;
@@ -296,8 +296,6 @@ namespace sokoban
                 if (indexSolution_ < (int)solution_.size())
                 {
                     game_->deplacerJoueur(solution_[indexSolution_]);
-                    mettreAJourCoup();
-                    mettreAJourRetourArriere();
                     indexSolution_++;
                     timerAnimation_.restart();
                 }
@@ -347,17 +345,10 @@ namespace sokoban
             window.draw(texteBoutonGreedy_);
         }
 
-        window.draw(texteCoup_);
-        window.draw(texteRetour_);
-
-        // affichage du niveau en haut à gauche
-        std::string textNiveau = "Niv " + std::to_string(niveau_);
-        sf::Text nb_niv;
-        nb_niv.setPosition(1190, 0);
-        nb_niv.setFont(font_);
-        nb_niv.setFillColor(sf::Color::White);
-        nb_niv.setString(textNiveau);
-        window.draw(nb_niv);
+        mettreAJourInfoTexte();
+        for(auto &i : txtInfo_){
+            window.draw(i);
+        }
     }
 
     
@@ -389,9 +380,6 @@ namespace sokoban
         game_ = std::make_unique<Game>(level_, etat_);
         gfx_.InitialiserAffichage(game_->getLevel());
 
-        mettreAJourCoup();
-        mettreAJourRetourArriere();
-
         chronometre_.restart();
 
         return true;
@@ -420,19 +408,18 @@ namespace sokoban
         }
     }
 
-    void JeuScene::mettreAJourCoup()
+    void JeuScene::mettreAJourInfoTexte()
     {
-        std::string txt = "Coup: " + std::to_string(game_->getNbCoups());
-        texteCoup_.setString(txt);
-        fenetreJeu.draw(texteCoup_);
+        std::string txtCoup = "Coup: " + std::to_string(game_->getNbCoups());
+        std::string txtRetour = "Retour: " + std::to_string(game_->getNbAnnulations());
+        std::string txtNiveau = "Niv " + std::to_string(niveau_);
+        std::vector<std::string> tabString = {txtCoup, txtRetour, txtNiveau};
+        int index = 0;
+        for(auto &i : txtInfo_){
+            i.setString(tabString[index]);
+            index++;
+        }
     }
-    void JeuScene::mettreAJourRetourArriere()
-    {
-        std::string txt = "Retour: " + std::to_string(game_->getNbAnnulations());
-        texteRetour_.setString(txt);
-        fenetreJeu.draw(texteRetour_);
-    }
-
     void JeuScene::rafraichirTexteComparatif()
     {
         std::string msg = "COMPARATIF DES ALGORITHMES :\n\n";

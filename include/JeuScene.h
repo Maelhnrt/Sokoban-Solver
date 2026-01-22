@@ -43,12 +43,8 @@ private:
     // Variables pour le message "Bloqué"
     sf::Text texteBloque_;
 
-    //fenêtre pour mettre à jour en permanance l'affichage
-    sf::RenderWindow &fenetreJeu;
-
     //info text
-    sf::Text texteCoup_;
-    sf::Text texteRetour_;
+    std::vector<sf::Text> txtInfo_;
 
     InputGraphique input_;
     Progression progression_;
@@ -107,7 +103,7 @@ public:
      * @param m Référence vers le manager pour changer de scène après une victoire
      * @param gfx Référence vers l'affichage graphique
      */
-    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, sf::RenderWindow &window, bool estBonus);
+    JeuScene(int niveau, ChangementScene& m, AffichageGraphique& gfx, bool estBonus);
 
     /**
      * Gère les touches en appelant game.deplacerJoueur()
@@ -123,15 +119,10 @@ public:
      * Parcourt le plateau pour dessiner chaque case avec SFML
      */
     void dessiner(sf::RenderWindow& window) override;
-
     /**
-     * Met à jour le texte du nombre de retour arrière
+     * @brief Met à jour l'affichage des informations relatif au niveau (coup, retour en arrière, niveau)
      */
-    void mettreAJourRetourArriere();
-    /**
-     * Met à jour le texte du nombre de coup
-     */
-    void mettreAJourCoup();
+    void mettreAJourInfoTexte();
 };
 
 } 

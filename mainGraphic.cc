@@ -102,7 +102,7 @@ namespace sokoban {
                 bool estBonus = changeurScene.getEstBonus();
                 std::string msg = estBonus ? " Bonus" : " Classique";
                 std::cout << "CHARGEMENT DU NIVEAU : " << niveauChoisi << msg << "\n";
-                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx, fenetreJeu, estBonus);
+                jeu = std::make_unique<JeuScene>(niveauChoisi, changeurScene, gfx, estBonus);
             }
 
             if (scenePrecedente == SceneType::Jeu && changeurScene.getSceneCurr() != SceneType::Jeu) {
