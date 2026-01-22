@@ -22,34 +22,33 @@ namespace sokoban {
          * Texte Regles
          */
         std::vector<std::wstring> data = {
-            L"Ce projet a été entièrement réalisé, pensé, dirigé, maîtrisé par :\n.",
-            L"LE GRAND, L'UNIQUE, LE SURPUISSANT, \nLE SAGE PARMI LES SINGES, LE MAÎTRE ABSOLU DE TOUS LES ALGORITHMES,",
+            L"========= SOKOBAN SOLVER =========",
             L"",
-            L"CELUI QUI VOIT TOUT, QUI ENTEND TOUT, QUI SAIT TOUT : \nEREM AKA LA VERTU SAUVÉE DES EAUX",
+            L"-- UNE CRÉATION DE --",
+            L"Mael Henriet",
+            L"Erdem Musul",
+            L"Léo Pernet",
             L"",
             L"",
-            L"Réalisation : Erem",
-            L"Direction Artistique : Erem",
-            L"Pixel Art : Erem",
-            L"Code : Erem",
-            L"Interface : Erem",
-            L"A* : Erem",
-            L"Penseur : Erem",
-            L"Niveau : Erem",
-            L"Architecture : Erem",
-            L"Directeur du projet : Erem",
-            L"Chef d'équipe : Erem",
-            L"Bug et imprévus : Les autres",
+            L"-- GRAPHISME --",
+            L"Erdem Musul",
             L"",
-            L"Remerciement particulier : Erem",
-            L"Remerciements spéciaux à : Edem, Airem, Aidèm, Hairem, Harem, Em, Ed, La vertu, Scorp, Coffee",
+            L"",
+            L"-- MOTEUR --",
+            L"Développé en C++ avec la bibliothèque SFML",
+            L"",
+            L"",
+            L"---- REMERCIEMENTS ----",
+            L"Université Marie & Louis Pasteur",
+            L"Nos enseignants",
+            L"Pas git",
         };
         /**
          * Variables d'emplacement du texte
          */
         float y_start = 150.f;
         float spacing = 25.f; // Espace entre chaque ligne
-        float x_txt = 100.f;
+        float x_txt = 0.f;
         for(size_t i = 0; i < data.size(); i++) {
             float y_pos = y_start + (i * spacing);
             // Gestion du texte
@@ -57,6 +56,10 @@ namespace sokoban {
             txt.setFont(police);
             txt.setString(data[i]);
             txt.setCharacterSize(20);
+
+            sf::FloatRect txtBound = txt.getLocalBounds();
+            x_txt = (1280.0f - txtBound.width) / 2.0f;
+            
             txt.setFillColor(sf::Color::White);
             txt.setPosition(x_txt, y_pos + 5);
             

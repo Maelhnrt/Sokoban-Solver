@@ -684,6 +684,8 @@ namespace sokoban {
 //=================================================================//
 //                      CREATION DES BOUTONS
 //=================================================================//
+
+
     void EditeurNiveauScene::actionGestionnaire(){
         std::vector<int> files = getNbNiveauEd();
         boutonGestio_.clear();
@@ -857,10 +859,14 @@ namespace sokoban {
             }
         }
     }
+
+
 //=================================================================//
 //                  CREATION DU PLATEAU POUR SOLVER
 //                          & VÉRIFICATION
 //=================================================================//
+
+
     void EditeurNiveauScene::creerPlateauSolver(Level &l, Etat &e){
         std::set<Position> tabPosCaisse;
         for(int i = 0; i < 12; i ++){
