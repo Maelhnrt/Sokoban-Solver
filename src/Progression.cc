@@ -25,9 +25,11 @@ namespace sokoban {
     /**
      * Enregistre la progression
      */
-    void Progression::sauvegarderProgression(int niveauReussi) {
+    void Progression::sauvegarderProgression(int niveauReussi, bool estBonus) {
+        if(estBonus){
+            return;
+        }
         int actuelMax = chargerNiveauMax();
-
         // On ne sauvegarde que si le lvl est plus grand que le lvl max déjà débloqué
         if (niveauReussi + 1 > actuelMax) {
             std::ofstream fichier(nomFichierSauvegarde);
@@ -42,7 +44,10 @@ namespace sokoban {
      * sauvegarde le score si il a moins de coup Ou si il a autant de coups mais plus rapide.
      *  Le nb de coup est prioritaire
      */
-    void Progression::sauvegarderSiMeilleur(int niveau, int coups, float temps) {
+    void Progression::sauvegarderSiMeilleur(int niveau, int coups, float temps, bool estBonus) {
+        if(estBonus){
+            return;
+        }
         auto scores = chargerTousLesScores();
         bool recordBattu = false;
 

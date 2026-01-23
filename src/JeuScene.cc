@@ -309,10 +309,10 @@ namespace sokoban
 
         if (game_->estGagne())
         {
-            progression_.sauvegarderProgression(niveau_);
+            progression_.sauvegarderProgression(niveau_, estBonus_);
             int coups = game_->getNbCoups();
             float temps = chronometre_.getElapsedTime().asSeconds();
-            progression_.sauvegarderSiMeilleur(niveau_, coups, temps);
+            progression_.sauvegarderSiMeilleur(niveau_, coups, temps, estBonus_);
 
             int suivant = niveau_ + 1;
             if (!chargerNiveau(suivant))

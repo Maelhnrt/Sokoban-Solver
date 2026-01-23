@@ -293,6 +293,7 @@ namespace sokoban {
                 b.txt.setFillColor(sf::Color::White);
             }else{
                 b.rect.setFillColor(sf::Color::Blue);
+                
                 b.txt.setFillColor(sf::Color::White);
             }
         }

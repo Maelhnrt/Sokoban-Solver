@@ -29,9 +29,9 @@ public:
      * Met à jour le fichier si le niveau réussi est le plus haut atteint
      * @param niveauReussi L'indice du niveau que l'on vient de gagner
      */
-    void sauvegarderProgression(int niveauReussi);
+    void sauvegarderProgression(int niveauReussi, bool estBonus);
 
-    void sauvegarderSiMeilleur(int niveau, int coups, float temps);
+    void sauvegarderSiMeilleur(int niveau, int coups, float temps, bool estBonus);
     std::map<int, MeilleurScore> chargerTousLesScores() const;
 
     /**

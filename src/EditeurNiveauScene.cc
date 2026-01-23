@@ -123,13 +123,12 @@ namespace sokoban {
             espace = 10.0f;
             startX = 955.0f;
             startY = 660.0f;
-            startY_2 = 315.0f;
+            startY_2 = 255.0f;
             index = 0;
             std::vector<ConfigBtn> confOpt = {
                 {"Reinitialiser", TypeOutil::ActionReset},
                 {"Ajouter Niv", TypeOutil::ActionAjouter},
                 {"Tester Niv", TypeOutil::ActionTester},
-                {"Generer Niv", TypeOutil::ActionGenererNiveau},
                 {"Gestionnaire Niv", TypeOutil::ActionGestionnaireNiveau}
             };
             for(auto &config : confOpt){
@@ -405,9 +404,6 @@ namespace sokoban {
             case TypeOutil::ActionGestionnaireNiveau:
                 actionGestionnaire();
                 break;
-            case TypeOutil::ActionGenererNiveau:
-                actionGenerer();
-                break;
             default:
                 break;
             }
@@ -504,9 +500,6 @@ namespace sokoban {
 
         estAfficheGestionnaire = false;
         estAJourLvlBonus = false;
-    }
-    void EditeurNiveauScene::actionGenerer(){
-        //TODO
     }
     void EditeurNiveauScene::actionReset(){
         joueurPlace = false;

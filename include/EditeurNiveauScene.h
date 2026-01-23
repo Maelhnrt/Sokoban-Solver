@@ -28,7 +28,6 @@ namespace sokoban{
                 CaisseSurObj,
                 JoueurSurObj,
 
-                ActionGenererNiveau,
                 ActionGestionnaireNiveau,
                 ActionReset,
                 ActionTester,
@@ -141,10 +140,6 @@ namespace sokoban{
              * @brief Modifie la case cliqué avec l'outil selectionné ou envoie un msg d'erreur si detecté
              */
             void actionPlateau(CaseGrille &c);
-            /**
-             * @brief genere un niveau aleatoirement
-             */
-            void actionGenerer();
             /**
              * @brief affiche le gestionnaire de niveau
              */
