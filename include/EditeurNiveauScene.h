@@ -15,10 +15,17 @@
 #include <SFML/System.hpp> 
 
 namespace sokoban{
-    
+    /**
+     * @class EditeurNiveauScene
+     * @brief Classe de l'éditeur de niveau permet de creer ses propres niveaux et de les enregistrer
+     */
     class EditeurNiveauScene : public Scene {
         private:
-            // Type enumeré pour les bouton de l'editeur
+            /**
+             * @enum TypeOutil
+             * 
+             * @brief indique la fonction d'un bouton pour l'editeur de niveau
+             */
             enum class TypeOutil {
                 Sol,
                 Mur,
@@ -39,7 +46,20 @@ namespace sokoban{
 
                 Aucun // par defaut lorsqu'on lance la page
             };
-            //Structure des boutons de l'editeur 
+            /**
+             * @struct BoutonOutil
+             * 
+             * @brief Structure pour les boutons de l'éditeur de niveau cont
+             * 
+             * @param type fonction du bouton
+             * @param rect rectangle du bouton
+             * @param sprite image du bouton
+             * @param texte texte sur le bouton
+             * 
+             * @param aUnSprite vrai si le bouton contient un sprite faux sinon
+             * @param estSelect vrai si l'outil est selectionner faux sinon
+             *  
+            */ 
             struct BoutonOutil {
                 TypeOutil type;
                 sf::RectangleShape rect;
@@ -49,7 +69,17 @@ namespace sokoban{
                 bool aUnSprite; //vrai si le bouton contient une image
                 bool estSelect; //vrai si l'outil est selectionné dans l'editeur
             };
-            //structure speciale pour les boutons du gestionnaire
+
+            /**
+             * @struct BoutonGestionnaire
+             * 
+             * @brief Structure pour les boutons du gestionnaire de fichier
+             * 
+             * @param type fonction du bouton
+             * @param rect rectangle du bouton
+             * @param texte texte sur le bouton
+             * @param int numero du niveau bonus lié au bouton
+             */
             struct BoutonGestionnaire{
                 TypeOutil type;
                 sf::RectangleShape rect;
@@ -57,7 +87,14 @@ namespace sokoban{
                 int numLvl;
             };
 
-            //Structure pour les cases de la grille
+            /**
+             * @struct CaseGrille
+             * 
+             * @brief Structure pour les case des la  grille de l'éditeur de niveau
+             * 
+             * @param type indique l'élément courant sur la case
+             * @param sprite sprite sur la case
+             */
             struct CaseGrille {
                 TypeOutil type;
                 sf::Sprite sprite;
@@ -305,6 +342,8 @@ namespace sokoban{
              * @param i bouton a afficher
              */
             void afficheBoutonOutil(TypeOutil i);
+
+
         public:
             /**
              * Construit un l'interface de l'editeur avec les differentes options en paramètre

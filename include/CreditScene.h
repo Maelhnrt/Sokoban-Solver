@@ -11,7 +11,10 @@
 #include <SFML/Graphics.hpp>
 
 namespace sokoban {
-
+/**
+ * @class CreditScene
+ * @brief Classe de l'affichage de la scene des credits
+ */
 class CreditScene : public Scene {
     private:
         ChangementScene& manager;
@@ -23,22 +26,22 @@ class CreditScene : public Scene {
 
     public:
         /**
-         * Construit les Regles 
+         * @brief construit les credits
          */
         CreditScene(ChangementScene& m);
 
         /**
-         * Gère la navigation dans le Regles 
+         * @brief gere les evenement dans les credit (retour au menu)
          */
         void gererEvenement(sf::Event& event) override;
 
         /**
-         * Peut servir pour des animations de texte
+         * @brief non utile ici
          */
         void mettreAJour() override;
 
         /**
-         * Dessine les textes du Regles dans la fenêtre
+         * @brief Dessine les credit dans la fenetre du jeu
          */
         void dessiner(sf::RenderWindow& window) override;
     };

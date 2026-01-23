@@ -5,15 +5,16 @@
 
 namespace sokoban {
     /**
-     * Lecture des entrées clavier en mode console.
-     *
+     * @class Input
+     * @brief Lecture des entrées clavier en mode console.
      * Cette classe lit une touche sans attendre la touche Entrée et
      * traduit les flèches du clavier en Direction
      */
     class Input {
     public:
             /**
-             * Type d'action retournée par la lecture clavier.
+             * @enum Action
+             * @brief Type d'action retournée par la lecture clavier.
              */
             enum class Action {
                 Deplacement, // flèches
@@ -23,7 +24,8 @@ namespace sokoban {
             };
 
             /**
-             * Résultat de lecture : une action + éventuellement une direction
+             * @struct Resultat
+             * @brief Résultat de lecture : une action + éventuellement une direction
              */
             struct Resultat {
                 Action action = Action::Aucun;
@@ -31,8 +33,7 @@ namespace sokoban {
             };
 
             /**
-             * Lit une touche du clavier.
-             *
+             * @brief Lit une touche du clavier.
              * Flèches : haut/bas/gauche/droite + z/q/s/d
              * Autres touches :
              *  - 'backspace' : annuler

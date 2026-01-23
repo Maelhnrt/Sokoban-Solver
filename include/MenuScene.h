@@ -27,22 +27,26 @@ private:
     std::vector<SceneType> optOrdre;
 public:
     /**
-     * Construit un menu avec les differentes options en paramètre
+     * @brief Construit un menu avec les differentes options en paramètre
+     * 
+     * @param opt tableau indiquant les nom a afficher sur les boutons du menu
+     * @param optOrdre indique le nom des scenes vers lesquels les boutons pointent
+     * @param m changeur de scene
      */
     MenuScene(std::vector<std::string> opt, std::vector<SceneType> optOrdre, ChangementScene& m);
 
     /**
-     * Gère la navigation dans le menu 
+     * @brief Gère la navigation dans le menu 
      */
     void gererEvenement(sf::Event& event) override;
 
     /**
-     * Peut servir pour des animations de texte
+     * @brief Peut servir pour des animations de texte
      */
     void mettreAJour() override;
 
     /**
-     * Dessine les textes du menu dans la fenêtre
+     * @brief Dessine les textes du menu dans la fenêtre
      */
     void dessiner(sf::RenderWindow& window) override;
 };

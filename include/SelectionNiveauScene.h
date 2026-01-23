@@ -12,7 +12,15 @@ namespace sokoban {
 
 class SelectionNiveauScene : public Scene {
 private:
-    //Structure pour stocker les boutons
+    /**
+     * @struct BoutonNiveau
+     * 
+     * @brief Structure pour stocker les boutons des niveaux
+     * 
+     * @param niveau niveau relié au bouton
+     * @param rect rectangle du bouton
+     * @param txt texte du bouton
+     */
     struct BoutonNiveau{
         int niveau;
         sf::RectangleShape rect;

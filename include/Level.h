@@ -7,8 +7,9 @@
 namespace sokoban {
         
     /**
-     * Représentation statique d'un niveau Sokoban.
-     *
+     * @class Level
+     * 
+     * @brief Représentation statique d'un niveau Sokoban.
      * Cette classe contient toutes les informations qui ne changent
      * jamais au cours d'une partie :
      *  - dimensions de la grille
@@ -21,12 +22,12 @@ namespace sokoban {
     class Level {
         public:
             /**
-             * Construit un niveau vide.
+             * @brief Construit un niveau vide.
              */
             Level();
 
             /**
-             * Construit un niveau vide de dimensions données.
+             * @brief Construit un niveau vide de dimensions données.
              *
              * @param width Largeur du niveau
              * @param height Hauteur du niveau
@@ -44,35 +45,43 @@ namespace sokoban {
             int getHeight() const;
 
             /**
-             * Indique si une position est dans les bornes du niveau.
+             * @brief Indique si une position est dans les bornes du niveau.
              *
              * @param p Position à tester
+             * 
+             * @return Retourne vrai si la position est dans les limites du niveaux faux sinon
              */
             bool inBounds(Position p) const;
 
             /**
-             * Indique si une case est un mur.
+             * @brief Indique si une case est un mur.
              *
              * @param p Position à tester
+             * 
+             * @return Retourne vrai si la position est un mur faux sinon
              */
             bool isWall(Position p) const;
 
             /**
-             * Indique si une case est un objectif (goal).
+             * @brief Indique si une case est un objectif (goal).
              *
              * @param p Position à tester
+             * 
+             * @return Retourne vrai si la position est un objectif faux sinon
              */
             bool isGoal(Position p) const;
 
             /**
-             * Indique si une case est un sol où le joueur peut aller
+             * @brief Indique si une case est un sol où le joueur peut aller
              *
              * @param p Position à tester
+             * 
+             * @return Retourne vrai si la case est un sol faux sinon
              */
             bool isFloor(Position p) const;
 
             /**
-             * Définit ou retire un mur sur une case.
+             * @brief Définit ou retire un mur sur une case.
              * 
              * @param p Position à modifier
              * @param value true pour mettre un mur, false pour l'enlever
@@ -80,7 +89,7 @@ namespace sokoban {
             void setWall(Position p, bool value);
 
             /**
-             * Définit ou retire un objectif sur une case
+             * @brief Définit ou retire un objectif sur une case
              *
              * @param p Position à modifier
              * @param value true pour mettre un objectif, false pour l'enlever
@@ -88,7 +97,7 @@ namespace sokoban {
             void setGoal(Position p, bool value);
 
             /**
-             * Définit ou retire un sol sur une case
+             * @brief Définit ou retire un sol sur une case
              *
              * @param p Position à modifier
              * @param value true pour mettre un sol, fase pour l'enlever
@@ -96,7 +105,7 @@ namespace sokoban {
             void setFloor(Position p, bool value);
 
             /**
-             * Convertit une position (x, y) en indice linéaire.
+             * @brief Convertit une position (x, y) en indice linéaire.
              *
              * @param p Position à convertir
              * @return Indice = y * width + x

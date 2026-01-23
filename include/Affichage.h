@@ -9,28 +9,38 @@
 #include <ncurses.h>
 
 namespace sokoban {
+    /**
+     * @class Affichage
+     * @brief Classe de l'affichage du jeu au format console
+     */
     class Affichage {
         public:
 
             Affichage();
             /**
-             * Initilise un Affichage avec un plateau l
+             * @brief Initilise un Affichage avec un plateau l
              * 
+             * @param plateau parametre statique du plateau (mur obj)
              */
             void InitialiserAffichage(Level plateau);
 
 
             /**
-             * Affiche l'état courant du plateau
+             *@brief Affiche l'état courant du plateau
              * 
+             * @param courant parametre dynamique du plateau
+             * @param plateau parametre statique du plateau
+             * @param hauteur afffichage hauteur de l'affichage dans l'invite de commande
              */
             void afficherPlateau(Etat courant, Level plateau, int hauteurAffichage) const;
 
 
             /**
-             * Affiche l'écran de fin du jeu (nom du joueur, nombre de coup effectué, nombre de retour en arrière) 
+             * @brief Affiche l'écran de fin du jeu (nom du joueur, nombre de coup effectué, nombre de retour en arrière) 
              * 
              * @param estGagne vrai si le joueur a mis toutes les caisses à leur place faux si le joueur est coincé
+             * @param nbCoup nombre de coup du joueur
+             * @param nbAnnuler nombre d'annulation du joueur
              */
             void afficherFin(bool estGagne, int nbCoup, int nbAnnuler) const;
 
@@ -53,7 +63,9 @@ namespace sokoban {
             const char SYM_C_SUR_OBJ = '*';
 
                         /**
-             * Ajoute la position d'un mur à l'affichage
+             * @brief Ajoute la position d'un mur à l'affichage
+             * 
+             * @param p position du mur a ajouté
              * 
              * @return Retourne vrai si la position est ajouté faux sinon
              */
@@ -61,14 +73,19 @@ namespace sokoban {
 
 
             /**
-             * Ajoute la position d'un Chemin à l'affichage
+             * @brief Ajoute la position d'un Chemin à l'affichage
+             * 
+             * @param p position du chemin a ajouté
+             * 
              * @return Retourne vrai si la position est ajouté faux sinon
              */
             bool ajouterChemin(Position p);
 
 
             /**
-             * Ajoute la position d'un objectif à l'affichage
+             * @brief Ajoute la position d'un objectif à l'affichage
+             * 
+             * @param p position de l'objectif a ajouter
              * 
              * @return Retourne vrai si la position est ajouté faux sinon
              */

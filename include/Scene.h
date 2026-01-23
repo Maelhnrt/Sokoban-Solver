@@ -6,31 +6,37 @@
 namespace sokoban {
 
 /**
- * classe abstraite pour tous les écrans du jeu
+ * @class Scene
+ * 
+ * @brief classe abstraite pour tous les écrans du jeu
  */
 class Scene {
-public:
-    /**
-     * Destructeur : pour  que la mémoire des classes enfants 
-     * soitf correctement libérée lors d'un changement de scène
-     */
-    virtual ~Scene() {}
+    public:
+        /**
+         * @brief Destructeur : pour  que la mémoire des classes enfants 
+         * soitf correctement libérée lors d'un changement de scène
+         */
+        virtual ~Scene() {}
 
-    /**
-     * Reçoit les événements de SFML
-     */
-    virtual void gererEvenement(sf::Event& event) = 0;
+        /**
+         * @brief Reçoit les événements de SFML
+         * 
+         * @param event evenement détecté sur la page
+         */
+        virtual void gererEvenement(sf::Event& event) = 0;
 
-    /**
-     * Gère l'évolution de la scène 
-     */
-    virtual void mettreAJour() = 0;
+        /**
+         * @brief Gère l'évolution de la scène 
+         */
+        virtual void mettreAJour() = 0;
 
-    /**
-     * Dessine les éléments à l'écran. 
-     */
-    virtual void dessiner(sf::RenderWindow& window) = 0;
-};
+        /**
+         * @brief Dessine les éléments à l'écran.
+         * 
+         * @param window fenetre du jeu
+         */
+        virtual void dessiner(sf::RenderWindow& window) = 0;
+    };
 
 } 
 

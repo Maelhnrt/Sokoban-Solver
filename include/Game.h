@@ -11,8 +11,9 @@ namespace sokoban {
 
 
     /**
-     * Classe principale gérant les règles du jeu Sokoban
-     *
+     * @class Game 
+     * 
+     * @brief Classe principale gérant les règles du jeu Sokoban
      * Cette classe centralise :
      *  - l'état courant du jeu
      *  - le niveau statique
@@ -23,7 +24,7 @@ namespace sokoban {
     class Game {
     public:
         /**
-         * Construit un jeu à partir d'un niveau et d'un état initial.
+         * @brief Construit un jeu à partir d'un niveau et d'un état initial.
          *
          * @param niveau Niveau statique (murs, objectifs, diimensions)
          * @param etatInitial État de départ (joueur, caisses)
@@ -41,33 +42,39 @@ namespace sokoban {
         const Level& getLevel() const;
 
         /**
-         * Réinitialise le jeu à l'état initial.
+         * @brief Réinitialise le jeu à l'état initial.
          */
         void reset();
 
         /**
-         * Applique un déplacement du joueur.
+         * @brief Applique un déplacement du joueur.
          *
          * @param dir Direction logique du déplacement
+         * 
          * @return true si le déplacement a été effectué, false sinon
          */
         bool deplacerJoueur(Direction dir);
 
         /**
-         * Annule le dernier déplacement effectué
+         * @brief Annule le dernier déplacement effectué
          *
          * @return true si une annulation a été effectuée, false sinon
          */
         bool annuler();
 
         /**
-         * Indique si le niveau est résolu.
+         * @brief Indique si le niveau est résolu.
          *
          * @return true si toutes les caisses sont sur des objectifs
          */
         bool estGagne() const;
-
+        /**
+         * @return Retourne le nombre de coup effectuer par le joueur
+         */
         int getNbCoups() const { return nbCoups_; }
+        /**
+         * @return Retourne le nombre d'annulation par le joueur
+         */
         int getNbAnnulations() const { return nbAnnulations_; }
 
 
@@ -80,14 +87,27 @@ namespace sokoban {
         int nbCoups_ = 0;
         int nbAnnulations_ = 0; 
         /**
-         * Convertit une direction en déplacement (dx, dy)
+         * @brief Convertit une direction en déplacement (dx, dy)
          *
          * @param dir Direction logique
          * @return Vecteur de déplacement
          */
         Position delta(Direction dir) const;
-
+        /**
+         * @brief Indique si une position contient une caisse
+         * 
+         * @param p position a verifier
+         * 
+         * @return Retourne vrai si la position contient une caisse faux sinon
+         */
         bool caissePresente(Position p) const;
+        /**
+         * @brief Indique si une case est libre
+         * 
+         * @param p position a vérifier
+         * 
+         * @return Retourne vrai si la position est libre faux sinon
+         */
         bool caseLibre(Position p) const;
     };
 

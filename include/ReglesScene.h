@@ -11,7 +11,11 @@
 #include <SFML/Graphics.hpp>
 
 namespace sokoban {
-
+/**
+ * @class ReglesScene
+ * 
+ * @brief page contenant les regles du jeu
+ */
 class ReglesScene : public Scene {
     private:
         ChangementScene& manager;
@@ -34,22 +38,28 @@ class ReglesScene : public Scene {
 
     public:
         /**
-         * Construit les Regles 
+         * @brief Construit les Regles 
+         * 
+         * @param m changeur de scene
          */
         ReglesScene(ChangementScene& m);
 
         /**
-         * Gère la navigation dans le Regles 
+         * @brief Gère la navigation dans le Regles 
+         * 
+         * @param event evenement détecté sur la page
          */
         void gererEvenement(sf::Event& event) override;
 
         /**
-         * Peut servir pour des animations de texte
+         * @brief Peut servir pour des animations de texte
          */
         void mettreAJour() override;
 
         /**
-         * Dessine les textes du Regles dans la fenêtre
+         * @brief Dessine les textes du Regles dans la fenêtre
+         * 
+         * @param window fenetre du jeu
          */
         void dessiner(sf::RenderWindow& window) override;
     };

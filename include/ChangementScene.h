@@ -7,12 +7,15 @@
 
 namespace sokoban {
     enum class SceneType {Menu, Jeu, Victoire, Regles, Score, Editeur, Credit, Niveau, Quitter};
-
+    /**
+     * @class ChangementScene
+     * @brief Classe qui permet de gerer les changement de scene et d'indiquer la scene courante 
+     */
     class ChangementScene {
         public:
             ChangementScene();
             /**
-             * Change la scene courante et dessine la nouvelle scene dans la fenêtre
+             * @brief Change la scene courante et dessine la nouvelle scene dans la fenêtre
              * 
              * @param s scene courante du jeu
              * @param niveau niveau vers lequel on veut aller

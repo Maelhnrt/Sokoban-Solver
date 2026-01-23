@@ -40,7 +40,18 @@ namespace sokoban {
             return g_zobrist.hash(e);
         }
     };
-
+    /**
+     * @struct Node
+     * 
+     * @brief Structure pour stocker un etat candidat
+     * 
+     * @param etat parametre dynamique du plateau courant
+     * @param cout_g cout reel depuis le depart
+     * @param cout_h heuristique (estimation)
+     * @param cout_f f + g
+     * @param parent etat precedant l'etat courant
+     * @param sequenceActions chemin du depart jusqu'à l'etat courant
+     */
     struct Node {
         Etat etat;
         int cout_g; // cout reel depuis le depart
@@ -57,8 +68,16 @@ namespace sokoban {
         }
     };
     /**
+     * @struct Candidat
+     * 
+     * @brief Permet de stocker les etat candidat pour le prochain état (utilisé par BT et IDA*)
      * On utilise une structure plus légère que Node pour stocker nos états avec l'heuristique 
      * (évite les insertions inutiles dans un vecteur)
+     * 
+     * @param etat paramètre dynamique du plateau courant
+     * @param dir direction a prendre pour arriver a cet etat
+     * @param aPousse vrai si le joueur a poussé une caisse faux sinon
+     * @param heuristique score de l'etat courant
      */
     struct Candidat{
         Etat etat;
@@ -87,13 +106,30 @@ namespace sokoban {
             return a->cout_f > b->cout_f;
         }
     };
+    /**
+     * @struct WalkResult
+     * 
+     * @brief Structure pour stocker un mouvement
+     * 
+     * @param possible vrai si le mouvement est possible faux sinon
+     * @param chemin tableau indiquant les deplacement effectué
+     */
     struct WalkResult {
         bool possible;
         std::vector<Direction> chemin;
     };
     using DistanceMap = std::vector<std::vector<int>>;
     /**
-     * Structure pour stocker les etats de chaque algo
+     * @struct Rapport
+     * 
+     * @brief Structure pour stocker les etats de chaque algo
+     * 
+     * @param nomAlgo nom du solveur
+     * @param resolu vrai si le solveur resoud le niveau faux sinon
+     * @param nbAction longueur de la solution 
+     * @param noeudsExplores nombre de noeud que le solveur a exploré pour trouver la solution
+     * @param tempsExecution temps en seconde que l'algo a mis pour resoudre le niveau
+     * @param chemin chemin pour resoudre le niveau trouvé par le solveur
      */
     struct Rapport {
         std::string nomAlgo;
@@ -103,7 +139,16 @@ namespace sokoban {
         double tempsExecution; // en secondes
         std::vector<Direction> chemin;
     };
-
+    /**
+     * @struct MoveResult
+     * 
+     * @brief Structure pour stocker un mouvement
+     * 
+     * @param valide vrai si le mouvement est valide faux sinon
+     * @param nouvelEtat nouvel état issus du mouvement effectué
+     * @param aPousse vrai si le joueur a pousser une caisse faux sinon
+     * @param cout nombre de déplacement pour acceder a cet état
+     */
      struct MoveResult {
         bool valide;
         Etat nouvelEtat;

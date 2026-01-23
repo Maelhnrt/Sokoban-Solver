@@ -5,7 +5,11 @@
 #include "Position.h"
 
 namespace sokoban {
-
+    /**
+     * @struct Etat
+     * 
+     * @brief Structure permettant de stocker les éléments dynamique d'un plateau (caisses, joueur)
+     */
     struct Etat {
         Position positionJoueur;
         std::set<Position> positionCaisse;

@@ -4,8 +4,8 @@
 namespace sokoban {
 
     /**
-     * Directions logiques de déplacement dans le jeu.
-     *
+     * @enum Direction
+     * @brief Directions logiques de déplacement dans le jeu.
      * Ces directions sont indépendantes :
      *  - du clavier
      *  - de l'affichage

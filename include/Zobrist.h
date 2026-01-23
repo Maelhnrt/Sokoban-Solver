@@ -6,10 +6,15 @@
 #include "Etat.h"
 
 namespace sokoban {
+    /**
+     * @class Zorbist
+     * 
+     * @brief Classe permettant de hasher nos etat
+     */
     class Zobrist {
         public:
             /**
-            * Initialise avec des nombres aléatoires tableJoueur et tableCaisse
+            * @brief Initialise avec des nombres aléatoires tableJoueur et tableCaisse
             * Utilise mt19937_64 (meilleur que rand())
             *
             * @param width largeur
@@ -18,7 +23,7 @@ namespace sokoban {
             void init(int width, int height);
 
             /**
-            * Calcul le hash d'un état
+            * @brief Calcul le hash d'un état
             *
             * @param e etat actuel
             * @return uint64_t le resultat de hachage d'un etat
