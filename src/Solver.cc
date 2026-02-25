@@ -299,7 +299,7 @@ namespace sokoban {
     closedSet[n->hashCanonique] = 0;
 
     int explored = 0;
-    int maxNodes = 1000000;
+    int maxNodes = 2000000;
     int dx[] = {0, 0, -1, 1};
     int dy[] = {-1, 1, 0, 0};
     Direction dirs[] = {Direction::Haut, Direction::Bas, Direction::Gauche,
@@ -681,7 +681,7 @@ namespace sokoban {
                 /**
                  * Noeud Maximale que l'algo parcours avant d'abandonner
                  */
-                if(noeudExplore > 1000000){
+                if(noeudExplore > 15000000){
                     return false;
                 }
                 if(cheminCurr.size() > 2000){
